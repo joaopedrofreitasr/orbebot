@@ -1,9 +1,10 @@
 "use client";
 
-import { Ellipsis } from "lucide-react";
+import { Ellipsis, LogOut } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef } from "react";
+import { signOut } from "@/lib/auth/actions";
 import { messages } from "@/lib/i18n/pt-BR";
 import { cn } from "@/lib/utils";
 import { isActivePath, learnItems, type NavItem } from "./nav-items";
@@ -95,6 +96,17 @@ export function BottomNav({ flashcardsDue, className }: BottomNavProps) {
               </li>
             );
           })}
+          <li className="mt-1 border-t border-border pt-1">
+            <form action={signOut}>
+              <button
+                type="submit"
+                className="flex min-h-11 w-full items-center gap-3 rounded-field px-3 text-sm text-text-soft hover:bg-panel-2"
+              >
+                <LogOut aria-hidden="true" className="size-5" strokeWidth={1.9} />
+                {messages.auth.logout}
+              </button>
+            </form>
+          </li>
         </ul>
       </div>
     </nav>

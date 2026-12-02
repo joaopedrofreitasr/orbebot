@@ -1,14 +1,32 @@
+import { redirect } from "next/navigation";
+import { Suspense } from "react";
 import { BottomNav } from "@/components/ui/bottom-nav";
-import { SideNav, type NavStudent } from "@/components/ui/side-nav";
+import { SideNav } from "@/components/ui/side-nav";
+import { countDueCards, requireStudent } from "@/lib/auth/session";
 import { messages } from "@/lib/i18n/pt-BR";
 
-// TODO(item 2 do PROMPTS.md): exigir login aqui e ler aluno/contador do Supabase.
-// Por enquanto são valores de exemplo, sem dados reais.
-const placeholderStudent: NavStudent = { name: "Aluno Orbe", detail: "Ensino Médio" };
-const placeholderFlashcardsDue = 18;
-
-/** Layout da área logada: menu lateral (≥ 768 px) ou barra inferior (celular). */
+/**
+ * Layout da área logada: menu lateral (≥ 768 px) ou barra inferior (celular).
+ * O proxy.ts já barra quem não tem sessão; aqui exigimos perfil e termos aceitos.
+ */
 export default function AppLayout({ children }: LayoutProps<"/">) {
+  return (
+    <Suspense fallback={<div className="min-h-dvh" aria-busy="true" />}>
+      <AuthedShell>{children}</AuthedShell>
+    </Suspense>
+  );
+}
+
+async function AuthedShell({ children }: { children: React.ReactNode }) {
+  const student = await requireStudent();
+  if (!student.onboarded) redirect("/boas-vindas");
+
+  const flashcardsDue = await countDueCards();
+  const navStudent = {
+    name: student.displayName ?? "",
+    detail: student.grade ? messages.auth.gradeDetail(student.grade) : "",
+  };
+
   return (
     <div className="flex min-h-dvh">
       <a
@@ -19,8 +37,8 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       </a>
 
       <SideNav
-        flashcardsDue={placeholderFlashcardsDue}
-        student={placeholderStudent}
+        flashcardsDue={flashcardsDue}
+        student={navStudent}
         className="sticky top-0 hidden h-dvh shrink-0 overflow-y-auto md:flex"
       />
 
@@ -33,7 +51,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       </main>
 
       <BottomNav
-        flashcardsDue={placeholderFlashcardsDue}
+        flashcardsDue={flashcardsDue}
         className="fixed inset-x-0 bottom-0 z-40 md:hidden"
       />
     </div>
