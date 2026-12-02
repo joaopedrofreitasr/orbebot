@@ -49,7 +49,6 @@ create table public.profiles (
   display_name  text check (char_length(display_name) between 1 and 60),
   -- Ano do ensino médio: 1, 2 ou 3.
   grade         smallint check (grade between 1 and 3),
-  role          text not null default 'student' check (role in ('student', 'admin')),
   created_at    timestamptz not null default now(),
   updated_at    timestamptz not null default now()
 );
@@ -65,6 +64,8 @@ alter table public.profiles enable row level security;
 -- ---------------------------------------------------------------------------
 -- Funções auxiliares usadas nas políticas.
 -- SECURITY DEFINER para ler profiles sem cair em recursão de RLS.
+-- Não existe papel de admin no app: tarefas de administração (publicar
+-- materiais, ver gasto, editar a trilha) são feitas pelo painel do Supabase.
 -- ---------------------------------------------------------------------------
 create or replace function public.current_school_id()
 returns uuid
@@ -76,23 +77,9 @@ as $$
   select p.school_id from public.profiles p where p.id = (select auth.uid());
 $$;
 
-create or replace function public.is_admin()
-returns boolean
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select coalesce(
-    (select p.role = 'admin' from public.profiles p where p.id = (select auth.uid())),
-    false
-  );
-$$;
 
 revoke execute on function public.current_school_id() from public, anon;
-revoke execute on function public.is_admin() from public, anon;
 grant execute on function public.current_school_id() to authenticated, service_role;
-grant execute on function public.is_admin() to authenticated, service_role;
 
 -- ---------------------------------------------------------------------------
 -- Cria o perfil quando um usuário se cadastra (link mágico).
@@ -156,7 +143,7 @@ create policy "profiles: dono atualiza"
   using (id = (select auth.uid()))
   with check (id = (select auth.uid()));
 
--- O aluno só pode mudar nome e ano; nunca role nem school_id.
+-- O aluno só pode mudar nome e ano; nunca school_id.
 revoke update on public.profiles from authenticated, anon;
 grant update (display_name, grade) on public.profiles to authenticated;
 

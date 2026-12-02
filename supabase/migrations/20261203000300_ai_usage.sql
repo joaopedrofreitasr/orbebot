@@ -2,7 +2,7 @@
 -- 0003 · ai_usage: registro de toda chamada à API da Anthropic (CLAUDE.md §5)
 -- =============================================================================
 -- Só o servidor grava (service_role). O aluno lê o próprio uso (para o limite
--- diário aparecer na tela); o admin lê o da escola (painel de gasto).
+-- diário aparecer na tela). O gasto total é consultado no painel do Supabase.
 -- Sem update/delete para ninguém além da service_role: o aluno não consegue
 -- apagar o próprio uso para burlar o limite.
 
@@ -21,7 +21,7 @@ create table public.ai_usage (
   created_at          timestamptz not null default now()
 );
 
--- Limite diário por aluno e painel por função/modelo.
+-- Limite diário por aluno e consultas de gasto por função/modelo.
 create index ai_usage_user_created_idx on public.ai_usage (user_id, created_at desc);
 create index ai_usage_school_created_idx on public.ai_usage (school_id, created_at desc);
 
@@ -29,7 +29,3 @@ alter table public.ai_usage enable row level security;
 
 create policy "ai_usage: dono lê" on public.ai_usage
   for select to authenticated using (user_id = (select auth.uid()));
-
-create policy "ai_usage: admin lê da escola" on public.ai_usage
-  for select to authenticated
-  using (public.is_admin() and school_id = public.current_school_id());

@@ -11,7 +11,8 @@
 -- item dentro do baralho/conversa/conjunto de outro aluno, mesmo sabendo o id.
 
 -- ---------------------------------------------------------------------------
--- topics: trilha fixa (MVP: Álgebra). Leitura para a escola; escrita só admin.
+-- topics: trilha fixa (MVP: Álgebra). Leitura para a escola; escrita só pelo
+-- painel do Supabase / seed (service_role).
 -- ---------------------------------------------------------------------------
 create table public.topics (
   id          uuid primary key default gen_random_uuid(),
@@ -30,10 +31,6 @@ create policy "topics: escola lê"
   on public.topics for select to authenticated
   using (school_id = public.current_school_id());
 
-create policy "topics: admin escreve"
-  on public.topics for all to authenticated
-  using (public.is_admin() and school_id = public.current_school_id())
-  with check (public.is_admin() and school_id = public.current_school_id());
 
 -- ---------------------------------------------------------------------------
 -- conversations / messages (chat)
@@ -382,7 +379,8 @@ where q.topic_id is not null
 group by a.user_id, q.topic_id;
 
 -- ---------------------------------------------------------------------------
--- materials: resumos, listas e mapas. Aluno cria rascunho; admin publica.
+-- materials: resumos, listas e mapas. Aluno cria rascunho; a publicação
+-- (etiqueta "Revisado") é feita pelo dono da plataforma no painel do Supabase.
 -- ---------------------------------------------------------------------------
 create table public.materials (
   id           uuid primary key default gen_random_uuid(),
@@ -394,14 +392,14 @@ create table public.materials (
   grade        smallint check (grade between 1 and 3),
   content      jsonb not null,
   status       text not null default 'draft' check (status in ('draft', 'published')),
-  reviewed_by  uuid references public.profiles (id) on delete set null,
   reviewed_at  timestamptz,
   created_at   timestamptz not null default now(),
   updated_at   timestamptz not null default now()
 );
 
 create index materials_user_created_idx on public.materials (user_id, created_at desc);
-create index materials_school_status_idx on public.materials (school_id, status);
+-- Fila de revisão no painel do Supabase.
+create index materials_status_created_idx on public.materials (status, created_at);
 
 create trigger materials_set_updated_at
   before update on public.materials
@@ -418,16 +416,7 @@ create policy "materials: dono cria rascunho" on public.materials
     user_id = (select auth.uid())
     and school_id = public.current_school_id()
     and status = 'draft'
-    and reviewed_by is null
+    and reviewed_at is null
   );
 create policy "materials: dono apaga" on public.materials
   for delete to authenticated using (user_id = (select auth.uid()));
-
--- Admin revisa e publica materiais da própria escola.
-create policy "materials: admin lê da escola" on public.materials
-  for select to authenticated
-  using (public.is_admin() and school_id = public.current_school_id());
-create policy "materials: admin revisa" on public.materials
-  for update to authenticated
-  using (public.is_admin() and school_id = public.current_school_id())
-  with check (public.is_admin() and school_id = public.current_school_id());
