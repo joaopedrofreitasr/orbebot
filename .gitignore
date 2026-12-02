@@ -8,3 +8,9 @@ out/
 .DS_Store
 *.log
 coverage/
+.pnp
+.pnp.*
+build/
+*.pem
+*.tsbuildinfo
+next-env.d.ts
