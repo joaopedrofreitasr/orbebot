@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Mascote Orbe</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#09090a}
+</style>
+</helmet>
+<img src="/_blob/6187a171f99a894448788dfde60107e5" alt="Orbe, o robô professor 3D, de capelo" width="{{size}}" height="{{size}}" style="display:block;object-fit:cover;object-position:50% 0%">
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"size":{"editor":"int","default":200,"min":40,"max":400,"unit":"px"},"$preview":{"width":320,"height":320}}'>
+class Component extends DCLogic {
+  renderVals() { return { size: this.props.size ?? 200 }; }
+}
+</script>
+</body>
+</html>

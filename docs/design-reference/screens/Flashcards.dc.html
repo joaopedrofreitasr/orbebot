@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Flashcards</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Caveat:wght@500;700&family=STIX+Two+Text:ital,wght@0,400;1,400&display=swap">
+<style>
+body{margin:0;background:#09090a}
+a{color:inherit;text-decoration:none}
+a:hover{filter:brightness(1.15)}
+.m{font-family:'STIX Two Text',Georgia,serif;font-style:italic}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:900px;background:#09090a;color:#f4f4f5;font-family:'Inter',system-ui,sans-serif">
+  <div style="flex:0 0 248px"><dc-import name="Nav" active="flash" hint-size="248px,900px"></dc-import></div>
+  <main style="flex:999 1 560px;min-width:0;padding:28px 32px;display:flex;flex-direction:column;gap:22px;box-sizing:border-box">
+    <header style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">
+      <div><h1 style="margin:0;font-size:28px;font-weight:600;letter-spacing:-.01em">Flashcards</h1><p style="margin:4px 0 0;color:#8e8e96;font-size:14px">O Orbe cria os cartões e agenda cada revisão para você lembrar por mais tempo.</p></div>
+      <a href="Chat.dc.html" style="display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 20px;border-radius:999px;background:#f4f4f5;color:#0a0a0a;font-weight:600;font-size:14px">Gerar novo baralho com o Orbe</a>
+    </header>
+
+    <div style="display:grid;grid-template-columns:300px minmax(0,1fr);gap:22px;align-items:start">
+      <section style="display:flex;flex-direction:column;gap:10px">
+        <div style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#6b6b72;font-weight:600;padding:0 4px">Baralhos</div>
+        <div style="padding:14px 16px;border-radius:16px;background:#1d1d21;border:1px solid #3a3a41"><div style="font-weight:600;font-size:15px">Equação do 2º grau</div><div style="font-size:13px;color:#a1a1aa;margin-top:2px">24 cartões · 18 para hoje</div><div style="height:5px;border-radius:3px;background:#2e2e34;margin-top:10px"><div style="width:62%;height:5px;border-radius:3px;background:#f4f4f5"></div></div></div>
+        <div style="padding:14px 16px;border-radius:16px;background:#111113;border:1px solid #26262b"><div style="font-weight:600;font-size:15px">Funções do 1º grau</div><div style="font-size:13px;color:#8e8e96;margin-top:2px">18 cartões · 0 para hoje</div><div style="height:5px;border-radius:3px;background:#26262b;margin-top:10px"><div style="width:91%;height:5px;border-radius:3px;background:#8e8e96"></div></div></div>
+        <div style="padding:14px 16px;border-radius:16px;background:#111113;border:1px solid #26262b"><div style="font-weight:600;font-size:15px">Fatoração</div><div style="font-size:13px;color:#8e8e96;margin-top:2px">15 cartões · 4 para hoje</div><div style="height:5px;border-radius:3px;background:#26262b;margin-top:10px"><div style="width:48%;height:5px;border-radius:3px;background:#8e8e96"></div></div></div>
+        <div style="padding:14px 16px;border-radius:16px;background:#111113;border:1px solid #26262b"><div style="font-weight:600;font-size:15px">Teorema de Pitágoras</div><div style="font-size:13px;color:#8e8e96;margin-top:2px">12 cartões · 2 para hoje</div><div style="height:5px;border-radius:3px;background:#26262b;margin-top:10px"><div style="width:75%;height:5px;border-radius:3px;background:#8e8e96"></div></div></div>
+        <div style="padding:14px 16px;border-radius:16px;border:1px dashed #33333a;color:#8e8e96;font-size:13px;line-height:1.5">Você também pode criar um cartão sozinho, ou pedir ao Orbe para gerar baralhos a partir de uma aula.</div>
+      </section>
+
+      <section style="display:flex;flex-direction:column;gap:18px;align-items:center">
+        <div style="width:100%;display:flex;align-items:center;gap:14px;font-size:13px;color:#8e8e96">
+          <span style="font-variant-numeric:tabular-nums">Cartão 7 de 18</span>
+          <div style="flex:1;height:6px;border-radius:3px;background:#26262b"><div style="width:39%;height:6px;border-radius:3px;background:#f4f4f5"></div></div>
+          <span>Sessão de 6 min</span>
+        </div>
+
+        <button type="button" onClick="{{flip}}" aria-label="Virar cartão" style="width:100%;max-width:760px;min-height:340px;cursor:pointer;text-align:center;border-radius:28px;border:1px solid #33333a;background:linear-gradient(160deg,#18181c,#0e0e10);color:#f4f4f5;padding:36px 40px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;font-family:inherit">
+          <span style="font-size:12px;padding:5px 14px;border-radius:999px;border:1px solid #3a3a41;color:#c9c9cf">{{sideLabel}}</span>
+          <sc-if value="{{isFront}}" hint-placeholder-val="{{ true }}">
+            <span style="font-size:30px;line-height:1.35;font-weight:500;max-width:22ch">Quando a equação do 2º grau tem duas raízes reais diferentes?</span>
+            <span style="font-size:14px;color:#8e8e96">Toque para ver a resposta</span>
+          </sc-if>
+          <sc-if value="{{isBack}}" hint-placeholder-val="{{ false }}">
+            <span class="m" style="font-size:44px;line-height:1.2">Δ = b² − 4ac &gt; 0</span>
+            <span style="font-size:17px;line-height:1.55;color:#c9c9cf;max-width:44ch">Se o discriminante é positivo, a fórmula de Bhaskara dá dois valores diferentes para x, porque √Δ existe e não é zero.</span>
+          </sc-if>
+        </button>
+
+        <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;width:100%;max-width:760px">
+          <button type="button" style="min-height:64px;border-radius:16px;border:1px solid #4a2a2a;background:#1a1010;color:#ffb4a8;cursor:pointer;font:inherit;font-size:15px;font-weight:600">Errei<br><span style="font-weight:400;font-size:12px;opacity:.8">de novo, 1 min</span></button>
+          <button type="button" style="min-height:64px;border-radius:16px;border:1px solid #4a3a1a;background:#181208;color:#f5c97a;cursor:pointer;font:inherit;font-size:15px;font-weight:600">Difícil<br><span style="font-weight:400;font-size:12px;opacity:.8">em 1 dia</span></button>
+          <button type="button" style="min-height:64px;border-radius:16px;border:1px solid #33333a;background:#141417;color:#f4f4f5;cursor:pointer;font:inherit;font-size:15px;font-weight:600">Bom<br><span style="font-weight:400;font-size:12px;opacity:.8">em 3 dias</span></button>
+          <button type="button" style="min-height:64px;border-radius:16px;border:1px solid #1f4a33;background:#0c1812;color:#8ee6b4;cursor:pointer;font:inherit;font-size:15px;font-weight:600">Fácil<br><span style="font-weight:400;font-size:12px;opacity:.8">em 8 dias</span></button>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;font-size:13px;color:#8e8e96;max-width:760px;width:100%">
+          <dc-import name="Mascot" size="28" hint-size="28px,28px"></dc-import>
+          <span>Gerado pelo Orbe a partir da aula “Bhaskara” de 12/11, revisado pelo Prof. Ricardo.</span>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { flipped: false }; }
+  renderVals() {
+    const f = this.state.flipped;
+    return {
+      isFront: !f,
+      isBack: f,
+      sideLabel: f ? 'Resposta' : 'Pergunta',
+      flip: () => this.setState({ flipped: !this.state.flipped })
+    };
+  }
+}
+</script>
+</body>
+</html>

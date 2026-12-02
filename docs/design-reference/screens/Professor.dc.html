@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Painel do professor</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;background:#09090a}
+a{color:inherit;text-decoration:none}
+a:hover{filter:brightness(1.15)}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:900px;background:#09090a;color:#f4f4f5;font-family:'Inter',system-ui,sans-serif">
+  <div style="flex:0 0 248px"><dc-import name="Nav" active="professor" phase2="true"hint-size="248px,900px"></dc-import></div>
+  <main style="flex:999 1 560px;min-width:0;padding:28px 32px;display:flex;flex-direction:column;gap:20px;box-sizing:border-box">
+    <header style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">
+      <div><h1 style="margin:0;font-size:28px;font-weight:600;letter-spacing:-.01em">Painel do professor</h1><p style="margin:4px 0 0;color:#8e8e96;font-size:14px">Prof. Ricardo Alencar · Matemática · 2º ano B, 34 alunos</p></div>
+      <div style="display:flex;gap:8px"><span style="min-height:44px;display:inline-flex;align-items:center;padding:0 18px;border-radius:999px;background:#f4f4f5;color:#0a0a0a;font-size:13px;font-weight:600">2º ano B</span><span style="min-height:44px;display:inline-flex;align-items:center;padding:0 18px;border-radius:999px;border:1px solid #26262b;background:#111113;font-size:13px;color:#a1a1aa">2º ano A</span><span style="min-height:44px;display:inline-flex;align-items:center;padding:0 18px;border-radius:999px;border:1px solid #26262b;background:#111113;font-size:13px;color:#a1a1aa">3º ano C</span></div>
+    </header>
+
+    <section style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px">
+      <div style="padding:16px 18px;border-radius:18px;border:1px solid #26262b;background:#111113"><div style="font-size:13px;color:#8e8e96">Domínio médio da turma</div><div style="font-size:30px;font-weight:600;margin-top:2px">68%</div><div style="font-size:12px;color:#3ddc84;margin-top:2px">+6 pontos em 2 semanas</div></div>
+      <div style="padding:16px 18px;border-radius:18px;border:1px solid #26262b;background:#111113"><div style="font-size:13px;color:#8e8e96">Alunos ativos nesta semana</div><div style="font-size:30px;font-weight:600;margin-top:2px">31 <span style="font-size:16px;color:#8e8e96">de 34</span></div><div style="font-size:12px;color:#8e8e96;margin-top:2px">3 não acessaram</div></div>
+      <div style="padding:16px 18px;border-radius:18px;border:1px solid #4a3a1a;background:#181208"><div style="font-size:13px;color:#f5c97a">Alunos em atenção</div><div style="font-size:30px;font-weight:600;margin-top:2px;color:#f5c97a">3</div><div style="font-size:12px;color:#c9a96a;margin-top:2px">abaixo de 50% em 2º grau</div></div>
+      <div style="padding:16px 18px;border-radius:18px;border:1px solid #26262b;background:#111113"><div style="font-size:13px;color:#8e8e96">Aguardando sua revisão</div><div style="font-size:30px;font-weight:600;margin-top:2px">3</div><div style="font-size:12px;color:#8e8e96;margin-top:2px">conteúdos gerados pelo Orbe</div></div>
+    </section>
+
+    <div style="display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:20px;align-items:start">
+      <section style="padding:20px 22px;border-radius:22px;border:1px solid #26262b;background:#111113;display:flex;flex-direction:column;gap:14px;min-width:0">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px"><h2 style="margin:0;font-size:16px;font-weight:600">Domínio por aluno e tema</h2><span style="font-size:12px;color:#8e8e96">Baseado em questões, flashcards e aulas</span></div>
+        <div style="overflow-x:auto">
+          <table style="width:100%;border-collapse:separate;border-spacing:0 6px;font-size:13px;min-width:520px">
+            <thead><tr style="color:#8e8e96;text-align:center;font-weight:500"><th style="text-align:left;font-weight:500;padding:0 8px">Aluno</th><th style="font-weight:500">Expressões</th><th style="font-weight:500">1º grau</th><th style="font-weight:500">Funções</th><th style="font-weight:500">2º grau</th><th style="font-weight:500">Fatoração</th></tr></thead>
+            <tbody>
+              <sc-for list="{{rows}}" as="r" hint-placeholder-count="8">
+                <tr>
+                  <td style="padding:0 8px;white-space:nowrap;font-size:14px">{{r.name}}</td>
+                  <sc-for list="{{r.cells}}" as="c" hint-placeholder-count="5">
+                    <td style="text-align:center"><span style="{{c.style}}">{{c.text}}</span></td>
+                  </sc-for>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+        <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:#8e8e96"><span>80% ou mais</span><span>60 a 79%</span><span>40 a 59%</span><span>abaixo de 40%</span></div>
+      </section>
+
+      <section style="display:flex;flex-direction:column;gap:16px;min-width:0">
+        <div style="padding:20px 22px;border-radius:22px;border:1px solid #26262b;background:#111113;display:flex;flex-direction:column;gap:12px">
+          <h2 style="margin:0;font-size:16px;font-weight:600">Revisar conteúdo do Orbe</h2>
+          <div style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:#17171a"><span style="flex:1;font-size:13px;line-height:1.4"><b style="font-weight:600;font-size:14px">Lista: Fatoração</b><br><span style="color:#8e8e96">15 questões · rascunho</span></span><a href="Materiais.dc.html" style="min-height:44px;display:inline-flex;align-items:center;padding:0 16px;border-radius:999px;background:#f4f4f5;color:#0a0a0a;font-size:13px;font-weight:600">Revisar</a></div>
+          <div style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:#17171a"><span style="flex:1;font-size:13px;line-height:1.4"><b style="font-weight:600;font-size:14px">Resumo: soma e produto</b><br><span style="color:#8e8e96">1 página · rascunho</span></span><a href="Materiais.dc.html" style="min-height:44px;display:inline-flex;align-items:center;padding:0 16px;border-radius:999px;background:#f4f4f5;color:#0a0a0a;font-size:13px;font-weight:600">Revisar</a></div>
+          <div style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:#17171a"><span style="flex:1;font-size:13px;line-height:1.4"><b style="font-weight:600;font-size:14px">Videoaula: Função do 2º grau</b><br><span style="color:#8e8e96">9 min · roteiro pronto</span></span><a href="Materiais.dc.html" style="min-height:44px;display:inline-flex;align-items:center;padding:0 16px;border-radius:999px;background:#f4f4f5;color:#0a0a0a;font-size:13px;font-weight:600">Revisar</a></div>
+        </div>
+        <div style="padding:20px 22px;border-radius:22px;border:1px solid #26262b;background:#111113;display:flex;flex-direction:column;gap:10px">
+          <h2 style="margin:0;font-size:16px;font-weight:600">Dúvidas mais frequentes com o Orbe</h2>
+          <div style="display:flex;justify-content:space-between;gap:10px;font-size:14px"><span>Sinal de −b na fórmula de Bhaskara</span><b style="font-weight:600;white-space:nowrap">14 alunos</b></div>
+          <div style="display:flex;justify-content:space-between;gap:10px;font-size:14px"><span>O que acontece quando Δ é negativo</span><b style="font-weight:600;white-space:nowrap">9 alunos</b></div>
+          <div style="display:flex;justify-content:space-between;gap:10px;font-size:14px"><span>Fatorar trinômios do 2º grau</span><b style="font-weight:600;white-space:nowrap">8 alunos</b></div>
+          <a href="Voz.dc.html" style="margin-top:6px;min-height:44px;display:flex;align-items:center;justify-content:center;border-radius:999px;border:1px solid #33333a;font-size:13px">Agendar plantão sobre o sinal de −b</a>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const base = 'display:inline-block;min-width:54px;padding:7px 0;border-radius:10px;font-variant-numeric:tabular-nums;font-weight:600;';
+    const look = (v) => v >= 80 ? 'background:#173324;color:#8ee6b4;'
+      : v >= 60 ? 'background:#26262b;color:#e4e4e7;'
+      : v >= 40 ? 'background:#3a2d12;color:#f5c97a;'
+      : 'background:#3d1c1c;color:#ffb4a8;';
+    const data = [
+      ['Bia Martins', [92, 88, 85, 78, 70]],
+      ['Marina Costa', [95, 92, 90, 72, 48]],
+      ['Lucas Prado', [80, 74, 66, 45, 30]],
+      ['Helena Rocha', [88, 85, 80, 81, 76]],
+      ['Pedro Alves', [70, 62, 55, 38, 25]],
+      ['Sofia Lima', [96, 94, 91, 86, 84]],
+      ['Davi Nunes', [78, 70, 64, 58, 41]],
+      ['Júlia Ramos', [90, 86, 83, 69, 62]]
+    ];
+    return {
+      rows: data.map(([name, vals]) => ({
+        name,
+        cells: vals.map((v) => ({ text: v + '%', style: base + look(v) }))
+      }))
+    };
+  }
+}
+</script>
+</body>
+</html>

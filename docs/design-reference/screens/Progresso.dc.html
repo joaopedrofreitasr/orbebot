@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Progresso e trilha</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Caveat:wght@500;700&display=swap">
+<style>
+body{margin:0;background:#09090a}
+a{color:inherit;text-decoration:none}
+a:hover{filter:brightness(1.15)}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:900px;background:#09090a;color:#f4f4f5;font-family:'Inter',system-ui,sans-serif">
+  <div style="flex:0 0 248px"><dc-import name="Nav" active="progresso" hint-size="248px,900px"></dc-import></div>
+  <main style="flex:999 1 560px;min-width:0;padding:28px 32px;display:flex;flex-direction:column;gap:22px;box-sizing:border-box">
+    <header style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">
+      <div><h1 style="margin:0;font-size:28px;font-weight:600;letter-spacing:-.01em">Progresso e trilha</h1><p style="margin:4px 0 0;color:#8e8e96;font-size:14px">O Orbe ajusta o caminho conforme você acerta e erra.</p></div>
+      <div style="display:flex;gap:8px"><span style="min-height:44px;display:inline-flex;align-items:center;padding:0 18px;border-radius:999px;background:#f4f4f5;color:#0a0a0a;font-size:13px;font-weight:600">Matemática</span><span style="min-height:44px;display:inline-flex;align-items:center;padding:0 18px;border-radius:999px;border:1px solid #26262b;background:#111113;font-size:13px;color:#a1a1aa">Todas as matérias</span></div>
+    </header>
+
+    <section style="padding:26px 28px;border-radius:26px;border:1px solid #26262b;background:#111113;display:flex;flex-direction:column;gap:20px">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h2 style="margin:0;font-size:18px;font-weight:600">Trilha de Álgebra</h2><span style="font-size:13px;color:#8e8e96">3 de 7 tópicos concluídos</span></div>
+      <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;position:relative;text-align:center;font-size:13px">
+        <div style="position:absolute;left:7%;right:7%;top:23px;height:3px;background:#26262b"></div>
+        <div style="position:absolute;left:7%;width:34%;top:23px;height:3px;background:#f4f4f5"></div>
+        <div style="position:relative;display:flex;flex-direction:column;align-items:center;gap:10px"><span style="width:48px;height:48px;border-radius:50%;background:#f4f4f5;color:#0a0a0a;display:grid;place-items:center;font-weight:700">✓</span>Expressões</div>
+        <div style="position:relative;display:flex;flex-direction:column;align-items:center;gap:10px"><span style="width:48px;height:48px;border-radius:50%;background:#f4f4f5;color:#0a0a0a;display:grid;place-items:center;font-weight:700">✓</span>Equação do 1º grau</div>
+        <div style="position:relative;display:flex;flex-direction:column;align-items:center;gap:10px"><span style="width:48px;height:48px;border-radius:50%;background:#f4f4f5;color:#0a0a0a;display:grid;place-items:center;font-weight:700">✓</span>Funções do 1º grau</div>
+        <div style="position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;font-weight:600"><span style="width:48px;height:48px;border-radius:50%;background:#09090a;border:3px solid #f4f4f5;display:grid;place-items:center;box-shadow:0 0 0 6px #ffffff14">4</span>Equação do 2º grau</div>
+        <div style="position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;color:#8e8e96"><span style="width:48px;height:48px;border-radius:50%;background:#09090a;border:2px dashed #3a3a41;display:grid;place-items:center">5</span>Fatoração</div>
+        <div style="position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;color:#8e8e96"><span style="width:48px;height:48px;border-radius:50%;background:#09090a;border:2px dashed #3a3a41;display:grid;place-items:center">6</span>Sistemas lineares</div>
+        <div style="position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;color:#8e8e96"><span style="width:48px;height:48px;border-radius:50%;background:#09090a;border:2px dashed #3a3a41;display:grid;place-items:center">7</span>Função do 2º grau</div>
+      </div>
+      <div style="display:flex;gap:14px;align-items:center;padding:14px 18px;border-radius:16px;background:#17171a;border:1px solid #26262b"><dc-import name="Mascot" size="44" hint-size="44px,44px"></dc-import><span style="flex:1;font-size:14px;line-height:1.5;color:#d4d4d8"><b style="color:#fff;font-weight:600">Orbe:</b> faltam 2 etapas em Equação do 2º grau. Fatoração está com 48% de domínio, então vou encaixar uma revisão antes de seguir.</span><a href="Aula.dc.html" style="min-height:44px;display:inline-flex;align-items:center;padding:0 20px;border-radius:999px;background:#f4f4f5;color:#0a0a0a;font-weight:600;font-size:14px">Continuar</a></div>
+    </section>
+
+    <section style="display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:22px">
+      <div style="padding:22px 24px;border-radius:24px;border:1px solid #26262b;background:#111113;display:flex;flex-direction:column;gap:14px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0;font-size:16px;font-weight:600">Tempo de estudo na semana</h2><span style="font-size:13px;color:#8e8e96">6 h 40 min</span></div>
+        <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px;align-items:end;height:170px;border-bottom:1px solid #26262b;padding-bottom:0">
+          <div style="display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:6px;font-size:12px;color:#8e8e96"><span style="font-variant-numeric:tabular-nums">55 min</span><div style="width:100%;max-width:44px;height:70px;border-radius:8px 8px 0 0;background:#4a4a52"></div></div>
+          <div style="display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:6px;font-size:12px;color:#8e8e96"><span style="font-variant-numeric:tabular-nums">1 h 10</span><div style="width:100%;max-width:44px;height:92px;border-radius:8px 8px 0 0;background:#4a4a52"></div></div>
+          <div style="display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:6px;font-size:12px;color:#8e8e96"><span style="font-variant-numeric:tabular-nums">45 min</span><div style="width:100%;max-width:44px;height:58px;border-radius:8px 8px 0 0;background:#4a4a52"></div></div>
+          <div style="display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:6px;font-size:12px;color:#8e8e96"><span style="font-variant-numeric:tabular-nums">1 h 35</span><div style="width:100%;max-width:44px;height:124px;border-radius:8px 8px 0 0;background:#4a4a52"></div></div>
+          <div style="display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:6px;font-size:12px;color:#8e8e96"><span style="font-variant-numeric:tabular-nums">30 min</span><div style="width:100%;max-width:44px;height:40px;border-radius:8px 8px 0 0;background:#4a4a52"></div></div>
+          <div style="display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:6px;font-size:12px;color:#8e8e96"><span style="font-variant-numeric:tabular-nums">50 min</span><div style="width:100%;max-width:44px;height:64px;border-radius:8px 8px 0 0;background:#4a4a52"></div></div>
+          <div style="display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:6px;font-size:12px;color:#f4f4f5"><span style="font-variant-numeric:tabular-nums">55 min</span><div style="width:100%;max-width:44px;height:70px;border-radius:8px 8px 0 0;background:#f4f4f5"></div></div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px;text-align:center;font-size:12px;color:#8e8e96"><span>Qui</span><span>Sex</span><span>Sáb</span><span>Dom</span><span>Seg</span><span>Ter</span><span style="color:#f4f4f5;font-weight:600">Hoje</span></div>
+      </div>
+      <div style="padding:22px 24px;border-radius:24px;border:1px solid #26262b;background:#111113;display:flex;flex-direction:column;gap:12px">
+        <h2 style="margin:0;font-size:16px;font-weight:600">Conquistas</h2>
+        <div style="display:flex;gap:12px;align-items:center;font-size:14px"><span style="width:42px;height:42px;border-radius:12px;background:#222227;display:grid;place-items:center;font-size:18px">12</span><span><b style="font-weight:600">12 dias seguidos</b><br><span style="color:#8e8e96;font-size:13px">sequência de estudo</span></span></div>
+        <div style="display:flex;gap:12px;align-items:center;font-size:14px"><span style="width:42px;height:42px;border-radius:12px;background:#222227;display:grid;place-items:center;font-family:'Caveat',cursive;font-size:24px">Δ</span><span><b style="font-weight:600">Mestre do discriminante</b><br><span style="color:#8e8e96;font-size:13px">10 acertos seguidos</span></span></div>
+        <div style="display:flex;gap:12px;align-items:center;font-size:14px"><span style="width:42px;height:42px;border-radius:12px;background:#222227;display:grid;place-items:center;font-size:18px">50</span><span><b style="font-weight:600">Resolveu 50 questões</b><br><span style="color:#8e8e96;font-size:13px">marco de prática</span></span></div>
+        <div style="display:flex;gap:12px;align-items:center;font-size:14px;color:#6b6b72"><span style="width:42px;height:42px;border-radius:12px;border:1px dashed #3a3a41;display:grid;place-items:center;font-size:18px">?</span><span><b style="font-weight:600">Próxima: 20 dias</b><br><span style="font-size:13px">faltam 8 dias</span></span></div>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
