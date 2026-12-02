@@ -92,31 +92,42 @@ create policy "messages: dono cria" on public.messages
   with check (user_id = (select auth.uid()) and school_id = public.current_school_id());
 
 -- ---------------------------------------------------------------------------
--- lessons: cache COMPARTILHADO de roteiros de aula, por escola.
--- Só o servidor grava (depois de validar com Zod e conferir com mathjs).
--- O aluno só lê aulas verificadas da própria escola.
+-- lessons: aulas de CADA aluno (cada um tem o próprio Orbe; nada é
+-- compartilhado). Funciona também como cache: o mesmo pedido do mesmo aluno
+-- não é gerado de novo.
+-- Só o servidor grava (depois de validar com Zod e conferir com mathjs);
+-- o aluno lê só as próprias aulas verificadas.
 -- ---------------------------------------------------------------------------
 create table public.lessons (
   id            uuid primary key default gen_random_uuid(),
+  user_id       uuid not null references public.profiles (id) on delete cascade,
   school_id     uuid not null references public.schools (id),
-  -- sha256 do pedido normalizado (tema + nível + ano). Chave do cache.
+  -- sha256 do pedido normalizado. Chave do cache (por aluno).
   request_hash  text not null check (request_hash ~ '^[a-f0-9]{64}$'),
+  -- O que o aluno pediu ("me explica Bhaskara").
+  request       text not null check (char_length(request) between 1 and 500),
+  -- Título devolvido no roteiro (ex.: "Equação do 2º grau").
+  title         text not null check (char_length(title) between 1 and 200),
   topic_id      uuid references public.topics (id) on delete set null,
-  topic         text not null check (char_length(topic) between 1 and 200),
-  level         text not null check (level in ('easy', 'medium', 'hard')),
-  grade         smallint check (grade between 1 and 3),
   script        jsonb not null,
   verified      boolean not null default false,
   model         text not null,
   created_at    timestamptz not null default now(),
-  unique (school_id, request_hash)
+  unique (user_id, request_hash),
+  unique (id, user_id)
 );
+
+create index lessons_user_created_idx on public.lessons (user_id, created_at desc);
 
 alter table public.lessons enable row level security;
 
-create policy "lessons: escola lê aulas verificadas" on public.lessons
+create policy "lessons: dono lê as próprias aulas verificadas" on public.lessons
   for select to authenticated
-  using (school_id = public.current_school_id() and verified);
+  using (user_id = (select auth.uid()) and verified);
+
+-- O aluno pode apagar as próprias aulas.
+create policy "lessons: dono apaga" on public.lessons
+  for delete to authenticated using (user_id = (select auth.uid()));
 
 -- ---------------------------------------------------------------------------
 -- study_sessions: tempo de estudo e "continuar de onde parou"
@@ -126,13 +137,16 @@ create table public.study_sessions (
   user_id           uuid not null default auth.uid() references public.profiles (id) on delete cascade,
   school_id         uuid not null default public.current_school_id() references public.schools (id),
   kind              text not null check (kind in ('lesson', 'chat', 'flashcards', 'questions', 'materials')),
-  lesson_id         uuid references public.lessons (id) on delete set null,
+  lesson_id         uuid,
   topic_id          uuid references public.topics (id) on delete set null,
   -- Último passo visto na aula (para retomar).
   last_step         integer check (last_step >= 0),
   started_at        timestamptz not null default now(),
   ended_at          timestamptz,
-  duration_seconds  integer not null default 0 check (duration_seconds between 0 and 86400)
+  duration_seconds  integer not null default 0 check (duration_seconds between 0 and 86400),
+  -- A aula precisa ser do próprio aluno. Se a aula for apagada, só lesson_id vira null.
+  foreign key (lesson_id, user_id)
+    references public.lessons (id, user_id) on delete set null (lesson_id)
 );
 
 create index study_sessions_user_started_idx on public.study_sessions (user_id, started_at desc);
