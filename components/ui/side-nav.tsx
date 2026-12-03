@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { LogOut } from "lucide-react";
 import { usePathname } from "next/navigation";
+import { signOut } from "@/lib/auth/actions";
 import { messages } from "@/lib/i18n/pt-BR";
 import { cn } from "@/lib/utils";
 import { isActivePath, learnItems } from "./nav-items";
@@ -81,17 +83,27 @@ export function SideNav({ flashcardsDue, student, className }: SideNavProps) {
       </div>
 
       {student && (
-        <div className="flex items-center gap-3 rounded-[16px] border border-border bg-panel p-3">
+        <div className="flex items-center gap-3 rounded-[16px] border border-border bg-panel py-2 pr-1 pl-3">
           <span
             aria-hidden="true"
             className="grid size-[38px] shrink-0 place-items-center rounded-full bg-panel-3 text-sm font-semibold"
           >
             {initialsOf(student.name)}
           </span>
-          <span className="min-w-0 text-sm leading-tight">
+          <span className="min-w-0 flex-1 text-sm leading-tight">
             <span className="block truncate font-semibold">{student.name}</span>
             <span className="block truncate text-xs text-muted">{student.detail}</span>
           </span>
+          <form action={signOut}>
+            <button
+              type="submit"
+              aria-label={messages.auth.logout}
+              title={messages.auth.logout}
+              className="grid size-11 place-items-center rounded-full text-muted hover:bg-panel-3 hover:text-text"
+            >
+              <LogOut aria-hidden="true" className="size-[18px]" strokeWidth={1.9} />
+            </button>
+          </form>
         </div>
       )}
     </nav>

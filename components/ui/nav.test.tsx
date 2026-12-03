@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 let pathname = "/";
 vi.mock("next/navigation", () => ({ usePathname: () => pathname }));
+vi.mock("@/lib/auth/actions", () => ({ signOut: vi.fn() }));
 
 import { BottomNav } from "./bottom-nav";
 import { isActivePath } from "./nav-items";
@@ -42,6 +43,12 @@ describe("SideNav", () => {
     expect(within(nav).queryByText("Canais")).not.toBeInTheDocument();
   });
 
+  it("mostra o aluno e o botão Sair", () => {
+    render(<SideNav student={{ name: "Ana Souza", detail: "2º ano · Ensino Médio" }} />);
+    expect(screen.getByText("Ana Souza")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sair" })).toBeInTheDocument();
+  });
+
   it("esconde o contador quando não há cartões para hoje", () => {
     render(<SideNav flashcardsDue={0} />);
     expect(screen.getByRole("link", { name: "Flashcards" })).toBeInTheDocument();
@@ -57,6 +64,7 @@ describe("BottomNav", () => {
       expect(within(nav).getByRole("link", { name })).toBeInTheDocument();
     }
     expect(within(nav).getByRole("button", { name: "Mais opções" })).toBeInTheDocument();
+    expect(within(nav).getByRole("button", { name: "Sair", hidden: true })).toBeInTheDocument();
     // Questões fica dentro do popover "Mais" e está ativo
     expect(within(nav).getByRole("link", { name: "Questões", hidden: true })).toHaveAttribute(
       "aria-current",
