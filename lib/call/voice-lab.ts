@@ -20,6 +20,8 @@ export const voiceLabStatsSchema = z.object({
   ttsSeconds: z.number().nonnegative(),
   callSeconds: z.number().nonnegative(),
   turns: z.number().int().nonnegative(),
+  /** Último problema da aula (ex.: ruído ignorado, erro do Claude). */
+  issue: z.string().max(120).nullable().optional(),
 });
 export type VoiceLabStats = z.infer<typeof voiceLabStatsSchema>;
 

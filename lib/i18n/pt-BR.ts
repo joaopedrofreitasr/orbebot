@@ -132,6 +132,7 @@ export const messages = {
       share: (pct: number) => `${pct}% do tempo`,
       chars: (n: number) => `${n.toLocaleString("pt-BR")} caracteres falados`,
       perTurn: (n: number) => `≈ ${n} caracteres por fala`,
+      issue: "Último problema",
     },
     errors: {
       network: "Sem conexão com o servidor. Confira sua internet e tente de novo.",

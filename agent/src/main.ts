@@ -18,12 +18,16 @@ import { ATTR_VOICE_LAB, speechTotals, ttsModelFor } from "./voices.js";
 
 /** O Orbe: ignora "falas" que são só ruído (não responde "não entendi" a um som). */
 class OrbeAgent extends voice.Agent {
+  /** Avisado quando uma fala é ignorada (para o painel de teste). */
+  onNoise?: () => void;
+
   override async onUserTurnCompleted(
     _chatCtx: Parameters<voice.Agent["onUserTurnCompleted"]>[0],
     newMessage: Parameters<voice.Agent["onUserTurnCompleted"]>[1],
   ): Promise<void> {
     if (isNoiseTranscript(newMessage.textContent)) {
       log().info("fala ignorada: parecia ruído");
+      this.onNoise?.();
       throw new voice.StopResponse();
     }
   }
@@ -58,13 +62,20 @@ export default defineAgent({
       logger.warn(`voz reserva ativada (${ev.cause}): ${fallbackVoice}`);
     });
     let turns = 0;
+    /** Último problema da aula, em poucas palavras (só para o painel de teste). */
+    let lastIssue: string | null = null;
 
     const session = new voice.AgentSession({
       // Uma explicação pode ter vários trechos na lousa (e uma correção).
       maxToolSteps: 6,
+      // Um som curto (respiração, "hum", eco) não interrompe o Orbe: para cortar a
+      // fala ou a resposta que ele está preparando, o aluno precisa dizer 2+ palavras.
+      // Sem isso, o ruído cancelava a resposta e o Orbe ficava mudo.
+      turnHandling: { interruption: { minWords: 2 } },
       stt: new inference.STT({ model: config.ORBE_STT, language: "pt-BR" }),
       // Sem temperature: os modelos Claude 5.x recusam (HTTP 400) parâmetros de amostragem.
-      llm: new anthropic.LLM({ model: config.AI_MODEL_FAST, maxTokens: 600 }),
+      // 1200 tokens: um pedido grande à lousa (figura + contas) não pode ser cortado no meio.
+      llm: new anthropic.LLM({ model: config.AI_MODEL_FAST, maxTokens: 1200 }),
       tts,
     });
 
@@ -73,6 +84,7 @@ export default defineAgent({
       const e = ev.error;
       const inner = "error" in e ? e.error : undefined;
       const detail = inner instanceof Error ? inner.message.slice(0, 300) : "erro";
+      lastIssue = `erro (${e.type}): ${detail}`.slice(0, 120);
       logger.error(
         `erro na call (${e.type}, recuperável: ${"recoverable" in e ? e.recoverable : "?"}): ${detail}`,
       );
@@ -110,6 +122,7 @@ export default defineAgent({
               ttsSeconds: speech.seconds,
               callSeconds: callSeconds(),
               turns,
+              issue: lastIssue,
             }),
           })
           .catch(() => undefined);
@@ -142,23 +155,35 @@ export default defineAgent({
     };
     ctx.addShutdownCallback(saveUsage);
 
-    await session.start({
-      agent: new OrbeAgent({
-        instructions: callInstructions(meta.grade),
-        tools: {
-          // Lousa: o pedido vai para o navegador do aluno, que confere no servidor e desenha.
-          lousa: createBoardTool(async (payload) => {
-            const me = ctx.room.localParticipant;
-            if (!me) throw new Error("sem conexão com a sala");
-            return me.performRpc({
+    const agent = new OrbeAgent({
+      instructions: callInstructions(meta.grade),
+      tools: {
+        // Lousa: o pedido vai para o navegador do aluno, que confere no servidor e desenha.
+        lousa: createBoardTool(async (payload) => {
+          const me = ctx.room.localParticipant;
+          if (!me) throw new Error("sem conexão com a sala");
+          const reply = await me
+            .performRpc({
               destinationIdentity: student.identity,
               method: CALL_BOARD_RPC,
               payload,
               responseTimeout: BOARD_RPC_TIMEOUT_MS,
+            })
+            .catch((err: unknown) => {
+              lastIssue = "a lousa não respondeu a tempo";
+              throw err;
             });
-          }),
-        },
-      }),
+          if (!reply.includes('"ok":true')) lastIssue = "a lousa recusou um pedido";
+          return reply;
+        }),
+      },
+    });
+    agent.onNoise = () => {
+      lastIssue = "um som foi ignorado (parecia ruído)";
+    };
+
+    await session.start({
+      agent,
       room: ctx.room,
       // A conversa não é gravada (privacidade de menores).
       record: false,

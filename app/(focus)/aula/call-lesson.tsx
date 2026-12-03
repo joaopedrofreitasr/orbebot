@@ -391,6 +391,11 @@ function VoiceLabPanel({ stats }: { stats: VoiceLabStats }) {
       <p>
         <b className="font-semibold text-text">{lab.voice}:</b> {lab.voices[stats.voice]}
       </p>
+      {stats.issue && (
+        <p>
+          <b className="font-semibold text-text">{lab.issue}:</b> {stats.issue}
+        </p>
+      )}
       {stats.fallback && (
         <p role="status" className="text-text">
           {lab.fallback(stats.fallback)}
