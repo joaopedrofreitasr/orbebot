@@ -99,6 +99,7 @@ export const messages = {
     },
     transcriptTitle: "Conversa",
     transcriptEmpty: "As falas aparecem aqui enquanto vocês conversam.",
+    boardEmpty: "Peça uma explicação: o Orbe escreve na lousa enquanto fala.",
     you: "Você",
     micOn: "Microfone ligado",
     micOff: "Microfone desligado",

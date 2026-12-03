@@ -9,6 +9,7 @@ import {
   voice,
 } from "@livekit/agents";
 import * as anthropic from "@livekit/agents-plugin-anthropic";
+import { BOARD_RPC_TIMEOUT_MS, CALL_BOARD_RPC, createBoardTool } from "./board.js";
 import { AGENT_NAME, loadConfig, parseCallMetadata } from "./config.js";
 import { callInstructions, GREETING_INSTRUCTIONS, TIME_UP_INSTRUCTIONS } from "./persona.js";
 import { buildUsageRow, insertUsage } from "./usage.js";
@@ -44,7 +45,9 @@ export default defineAgent({
       const e = ev.error;
       const inner = "error" in e ? e.error : undefined;
       const detail = inner instanceof Error ? inner.message.slice(0, 300) : "erro";
-      logger.error(`erro na call (${e.type}, recuperável: ${"recoverable" in e ? e.recoverable : "?"}): ${detail}`);
+      logger.error(
+        `erro na call (${e.type}, recuperável: ${"recoverable" in e ? e.recoverable : "?"}): ${detail}`,
+      );
     });
     session.on(voice.AgentSessionEventTypes.AgentStateChanged, (ev) => {
       logger.info(`estado do Orbe: ${ev.oldState} -> ${ev.newState}`);
@@ -78,7 +81,22 @@ export default defineAgent({
     ctx.addShutdownCallback(saveUsage);
 
     await session.start({
-      agent: new voice.Agent({ instructions: callInstructions(meta.grade) }),
+      agent: new voice.Agent({
+        instructions: callInstructions(meta.grade),
+        tools: {
+          // Lousa: o pedido vai para o navegador do aluno, que confere no servidor e desenha.
+          lousa: createBoardTool(async (payload) => {
+            const me = ctx.room.localParticipant;
+            if (!me) throw new Error("sem conexão com a sala");
+            return me.performRpc({
+              destinationIdentity: student.identity,
+              method: CALL_BOARD_RPC,
+              payload,
+              responseTimeout: BOARD_RPC_TIMEOUT_MS,
+            });
+          }),
+        },
+      }),
       room: ctx.room,
       // A conversa não é gravada (privacidade de menores).
       record: false,

@@ -1,0 +1,136 @@
+import { llm } from "@livekit/agents";
+import { z } from "zod";
+
+/**
+ * Ferramenta "lousa" da call: o Orbe manda ações semânticas (as mesmas da aula
+ * por texto, docs/PRD.md §6) para o navegador do aluno, por RPC. O app confere
+ * forma e matemática no servidor (mathjs) antes de desenhar e devolve
+ * { ok } ou { ok: false, errors }.
+ *
+ * CALL_BOARD_RPC é cópia de lib/call/board-contract.ts (conferida por
+ * lib/ai/persona-sync.test.ts). A validação fina fica no app; aqui o schema
+ * só descreve as ações para o Claude.
+ */
+export const CALL_BOARD_RPC = "orbe.lousa";
+
+/** Tempo para o navegador conferir no servidor e responder. */
+export const BOARD_RPC_TIMEOUT_MS = 8_000;
+
+const num = z.number();
+// z.union vira "anyOf" no JSON Schema (o mesmo formato que a aula por texto já usa).
+const action = z.union([
+  z.object({
+    type: z.literal("write"),
+    latex: z
+      .string()
+      .describe("Uma linha em LaTeX simples. Marque termos com [[ ]] para destacar depois."),
+    emphasis: z.boolean().optional().describe("Só no resultado principal."),
+  }),
+  z.object({
+    type: z.literal("highlight"),
+    target: z.string().describe("Texto exato de um termo marcado com [[ ]] numa linha já escrita."),
+    color: z.enum(["amber", "coral", "mint"]).optional(),
+  }),
+  z.object({
+    type: z.literal("strike"),
+    target: z.string().describe("Texto exato de um termo marcado com [[ ]] numa linha já escrita."),
+  }),
+  z.object({
+    type: z.literal("annotate"),
+    text: z.string().describe("Anotação curta (até 40 caracteres) ao lado da última linha."),
+  }),
+  z.object({
+    type: z.literal("plot"),
+    fn: z
+      .string()
+      .describe(
+        'y = fn(x) com x, números, + - * / ^, sin cos tan sqrt abs ln log exp, pi, e. Ex.: "x^2 - 4".',
+      ),
+    xmin: num.optional(),
+    xmax: num.optional(),
+    ymin: num.optional(),
+    ymax: num.optional(),
+  }),
+  z.object({
+    type: z.literal("point"),
+    x: num,
+    y: num,
+    text: z.string().optional(),
+  }),
+  z.object({
+    type: z.literal("triangle"),
+    a: num.describe("Cateto a (maior que 0)."),
+    b: num.describe("Cateto b (maior que 0)."),
+    labels: z
+      .object({ a: z.string().optional(), b: z.string().optional(), c: z.string().optional() })
+      .optional(),
+  }),
+  z.object({
+    type: z.literal("label"),
+    target: z.enum(["a", "b", "c"]),
+    text: z.string(),
+  }),
+  z.object({ type: z.literal("clear") }),
+  z.object({ type: z.literal("pause"), ms: z.number().int().optional() }),
+]);
+
+export const ACTION_TYPES = action.options.map((o) => o.shape.type.value);
+
+export const boardToolParameters = z.object({
+  actions: z.array(action).min(1).max(8).describe("De 1 a 8 ações, executadas em ordem."),
+  check: z
+    .object({
+      variable: z.string().nullable().describe('Incógnita das contas (ex.: "x"), ou null.'),
+      solutions: z.array(num).describe("Soluções reais da incógnita no exemplo; [] se não houver."),
+      values: z
+        .array(z.object({ name: z.string(), value: num }))
+        .describe('Constantes usadas nas linhas (ex.: {"name":"a","value":1}; Δ é "Delta").'),
+    })
+    .optional()
+    .describe(
+      "Dados para o programa conferir as contas. Mande sempre que houver equação com incógnita ou constantes.",
+    ),
+});
+
+export type BoardToolArgs = z.infer<typeof boardToolParameters>;
+
+export const BOARD_UNAVAILABLE =
+  "A lousa não está disponível agora. Continue explicando só por voz, sem citar a lousa.";
+
+/** Traduz a resposta do navegador num texto curto para o Claude. */
+export function describeBoardResult(raw: string): string {
+  let data: unknown;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return BOARD_UNAVAILABLE;
+  }
+  const parsed = z
+    .union([
+      z.object({ ok: z.literal(true) }),
+      z.object({ ok: z.literal(false), errors: z.array(z.string()) }),
+    ])
+    .safeParse(data);
+  if (!parsed.success) return BOARD_UNAVAILABLE;
+  if (parsed.data.ok) {
+    return "Pronto: está aparecendo na lousa. Agora explique em voz o que foi escrito, sem ler o LaTeX.";
+  }
+  const errors = parsed.data.errors.slice(0, 5).join("\n");
+  return `A lousa recusou e nada apareceu. Corrija e chame a lousa de novo (uma vez); se não der, explique só por voz.\n${errors}`;
+}
+
+/** Cria a ferramenta. `send` entrega o pedido ao navegador do aluno (RPC). */
+export function createBoardTool(send: (payload: string) => Promise<string>) {
+  return llm.tool({
+    description:
+      "Escreve na lousa que o aluno está vendo: contas, passos, destaques, gráficos e triângulos. Use antes de explicar uma conta em voz. O app confere a matemática e recusa linhas erradas.",
+    parameters: boardToolParameters,
+    execute: async (args: BoardToolArgs) => {
+      try {
+        return describeBoardResult(await send(JSON.stringify(args)));
+      } catch {
+        return BOARD_UNAVAILABLE;
+      }
+    },
+  });
+}

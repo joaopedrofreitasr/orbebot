@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
+import {
+  ACTION_TYPES as AGENT_ACTION_TYPES,
+  CALL_BOARD_RPC as AGENT_BOARD_RPC,
+} from "@/agent/src/board";
 import { ORBE_PERSONA as AGENT_PERSONA } from "@/agent/src/persona";
 import { estimateCostUsd as agentCost } from "@/agent/src/pricing";
 import { ORBE_PERSONA } from "./personas";
+import { ACTION_TYPES } from "@/components/whiteboard/schema";
+import { CALL_BOARD_RPC } from "@/lib/call/board-contract";
 import { estimateCostUsd } from "./pricing";
 
 // O agente de voz é publicado sozinho no LiveKit Cloud e guarda cópias destes dados.
@@ -15,5 +21,10 @@ describe("agente de voz em sincronia com o app", () => {
     for (const model of ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5", "x"]) {
       expect(agentCost(model, u)).toBe(estimateCostUsd(model, u));
     }
+  });
+
+  it("fala com a lousa pelo mesmo método e com as mesmas ações", () => {
+    expect(AGENT_BOARD_RPC).toBe(CALL_BOARD_RPC);
+    expect([...AGENT_ACTION_TYPES].sort()).toEqual([...ACTION_TYPES].sort());
   });
 });

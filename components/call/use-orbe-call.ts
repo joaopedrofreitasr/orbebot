@@ -10,6 +10,7 @@ import {
 } from "livekit-client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { z } from "zod";
+import { CALL_BOARD_RPC } from "@/lib/call/board-contract";
 import { messages } from "@/lib/i18n/pt-BR";
 
 const t = messages.call;
@@ -77,7 +78,15 @@ class CallError extends Error {
  * Aula por voz com o agente Orbe (LiveKit): entra na sala, liga o microfone,
  * toca a voz do Orbe e mostra as legendas das duas falas.
  */
-export function useOrbeCall() {
+export function useOrbeCall({
+  onBoardRequest,
+  onStart,
+}: {
+  /** Pedido do Orbe para escrever na lousa (RPC). Devolve a resposta em JSON. */
+  onBoardRequest?: (payload: string) => Promise<string>;
+  /** Chamado ao começar uma aula nova (ex.: limpar a lousa). */
+  onStart?: () => void;
+} = {}) {
   const [status, setStatus] = useState<CallStatus>({ name: "idle" });
   const [agentState, setAgentState] = useState<AgentState>("connecting");
   const [lines, setLines] = useState<Line[]>([]);
@@ -86,6 +95,10 @@ export function useOrbeCall() {
   // Elementos <audio> da voz do Orbe: ficam num contêiner oculto, fora da árvore do React.
   const audioBox = useRef<HTMLDivElement | null>(null);
   const joinTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const handlers = useRef({ onBoardRequest, onStart });
+  useEffect(() => {
+    handlers.current = { onBoardRequest, onStart };
+  }, [onBoardRequest, onStart]);
 
   const upsertLine = useCallback((line: Line) => {
     setLines((prev) => {
@@ -110,6 +123,7 @@ export function useOrbeCall() {
   const start = useCallback(async () => {
     cleanup();
     setLines([]);
+    handlers.current.onStart?.();
     setAgentState("connecting");
     setMicOn(true);
     setStatus({ name: "connecting" });
@@ -170,6 +184,15 @@ export function useOrbeCall() {
         }
         if (text.trim()) upsertLine({ id, who, text, final: attrs[ATTR_FINAL] !== "false" });
       })();
+    });
+
+    // Lousa: só o agente Orbe pode pedir para escrever.
+    room.registerRpcMethod(CALL_BOARD_RPC, async (data) => {
+      const handler = handlers.current.onBoardRequest;
+      if (!handler || !room.remoteParticipants.get(data.callerIdentity)?.isAgent) {
+        return JSON.stringify({ ok: false, errors: ["lousa indisponível."] });
+      }
+      return handler(data.payload);
     });
 
     try {

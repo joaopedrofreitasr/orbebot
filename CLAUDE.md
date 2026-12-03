@@ -127,6 +127,7 @@ Envie só o necessário (série, tema, pergunta, trecho de material). **Não env
 - O aluno abre `/aula` e entra numa sala só dele. `POST /api/orbe/call` (logado, dentro do limite) devolve o "ingresso" (token de 10 min) que já chama o agente `orbe`. O aluno só publica microfone.
 - O ingresso leva apenas `schoolId` e ano. Nunca nome, e-mail ou outro dado pessoal. A conversa não é gravada.
 - O agente (`/agent`, Node) roda no LiveKit Cloud: voz → texto e texto → voz em pt-BR pelo LiveKit Inference, Claude Haiku para conversar. Ele cumprimenta, descobre o que o aluno quer e explica; o aluno pode interromper falando ou escrevendo.
+- Lousa na call: o agente tem a ferramenta `lousa` (ações semânticas do PRD §6). O pedido vai por RPC (`orbe.lousa`) ao navegador, que pede a `POST /api/orbe/call/board` a validação (Zod) e a conferência (`mathjs`); só o que passa é desenhado, e os erros voltam ao Orbe para ele corrigir.
 - Custo: tempo máximo por aula (`ORBE_CALL_MAX_MINUTES`) e uso gravado em `ai_usage` (feature `call`, tokens + `audio_seconds`).
 - Deploy do agente: `.github/workflows/agent-deploy.yml` (ver `docs/LIVEKIT.md`).
 - Etapas: 1) call por voz; 2) lousa sincronizada com a fala (roteiro JSON + conferência `mathjs`); 3) limite diário de minutos e painel de custo de voz.

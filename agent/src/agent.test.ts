@@ -93,3 +93,43 @@ describe("buildUsageRow", () => {
     expect(row).toMatchObject({ model: "claude-haiku-5-5", input_tokens: 0, audio_seconds: 30 });
   });
 });
+
+describe("ferramenta lousa", () => {
+  it("descreve as ações como um anyOf no JSON Schema enviado ao Claude", async () => {
+    const { llm } = await import("@livekit/agents");
+    const { boardToolParameters } = await import("./board");
+    const schema = JSON.stringify(llm.toJsonSchema(boardToolParameters, false));
+    expect(schema).toContain('"anyOf"');
+    expect(schema).toContain('"write"');
+    expect(schema).toContain('"triangle"');
+  });
+
+  it("traduz a resposta do navegador para o Claude", async () => {
+    const { describeBoardResult, BOARD_UNAVAILABLE } = await import("./board");
+    expect(describeBoardResult('{"ok":true}')).toMatch(/lousa/);
+    const refused = describeBoardResult(
+      '{"ok":false,"errors":["a conta desta linha não confere"]}',
+    );
+    expect(refused).toMatch(/recusou/);
+    expect(refused).toMatch(/não confere/);
+    expect(describeBoardResult("lixo")).toBe(BOARD_UNAVAILABLE);
+    expect(describeBoardResult('{"ok":"talvez"}')).toBe(BOARD_UNAVAILABLE);
+  });
+
+  it("vira 'indisponível' quando o RPC falha", async () => {
+    const { createBoardTool, BOARD_UNAVAILABLE } = await import("./board");
+    const tool = createBoardTool(async () => {
+      throw new Error("timeout");
+    });
+    const result = await tool.execute(
+      { actions: [{ type: "write", latex: "1 + 1 = 2" }] },
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- contexto da execução não é usado
+      {} as any,
+    );
+    expect(result).toBe(BOARD_UNAVAILABLE);
+  });
+
+  it("entra nas instruções da call", () => {
+    expect(callInstructions(1)).toContain('ferramenta "lousa"');
+  });
+});
