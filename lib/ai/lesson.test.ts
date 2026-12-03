@@ -158,3 +158,22 @@ describe("normalizeFigures", () => {
     ]);
   });
 });
+
+describe("normalizeFigures com exemplo", () => {
+  it("tira o enunciado vazio do exemplo e mantém o preenchido", async () => {
+    const { normalizeFigures } = await import("./lesson-format");
+    expect(
+      normalizeFigures([
+        {
+          say: "s",
+          do: [
+            { type: "example", text: "" },
+            { type: "example", text: "Resolva $x = 1$." },
+          ],
+        },
+      ]),
+    ).toEqual([
+      { say: "s", do: [{ type: "example" }, { type: "example", text: "Resolva $x = 1$." }] },
+    ]);
+  });
+});

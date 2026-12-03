@@ -4,7 +4,7 @@ import { checkCallBoard } from "@/lib/call/board-check";
 import { boardCheckRequestSchema } from "@/lib/call/board-contract";
 import { createClient } from "@/lib/supabase/server";
 
-/** Tamanho máximo do corpo (30 passos de até 8 ações curtas cabem com folga). */
+/** Tamanho máximo do corpo (30 passos de até 10 ações curtas cabem com folga). */
 const MAX_BODY_BYTES = 64_000;
 
 /**

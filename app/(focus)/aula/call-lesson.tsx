@@ -168,7 +168,7 @@ function LiveCall({
           className="flex min-w-0 flex-1 flex-col gap-4 rounded-card-lg border border-border bg-board px-4 py-4 sm:px-7 sm:py-6 lg:order-2"
         >
           <span className="self-start rounded-pill border border-border-strong bg-panel px-5 py-2 text-sm text-text">
-            {messages.whiteboard.boardLabel}
+            {board.board.title?.text ?? messages.whiteboard.boardLabel}
           </span>
           <Board
             state={board.board}

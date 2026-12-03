@@ -33,6 +33,31 @@ const writeAction = z.strictObject({
   emphasis: z.boolean().optional(),
 });
 
+/** Número de "$" par: o texto alterna entre frase e matemática ($...$). */
+function balancedDollars(v: string): boolean {
+  return (v.match(/\$/g)?.length ?? 0) % 2 === 0;
+}
+
+/** Título escrito à mão no topo da lousa (um por lousa; o novo substitui). */
+const titleAction = z.strictObject({
+  type: z.literal("title"),
+  text: shortText(60),
+});
+
+/** Frase curta de explicação, com matemática entre $...$ (ex.: "com $a \\neq 0$"). */
+const textAction = z.strictObject({
+  type: z.literal("text"),
+  text: shortText(180).refine(balancedDollars, "tem $ sem par (a matemática vai entre $...$)"),
+});
+
+/** Abre a coluna de exemplo (à direita), com o enunciado opcional. */
+const exampleAction = z.strictObject({
+  type: z.literal("example"),
+  text: shortText(160)
+    .refine(balancedDollars, "tem $ sem par (a matemática vai entre $...$)")
+    .optional(),
+});
+
 const highlightAction = z.strictObject({
   type: z.literal("highlight"),
   target: shortText(120),
@@ -202,6 +227,9 @@ const pauseAction = z.strictObject({
 });
 
 export const actionSchema = z.discriminatedUnion("type", [
+  titleAction,
+  textAction,
+  exampleAction,
   writeAction,
   highlightAction,
   strikeAction,
@@ -217,6 +245,9 @@ export const actionSchema = z.discriminatedUnion("type", [
 ]);
 
 export const ACTION_TYPES = [
+  "title",
+  "text",
+  "example",
   "write",
   "highlight",
   "strike",
@@ -234,7 +265,7 @@ export const ACTION_TYPES = [
 export const stepSchema = z.strictObject({
   say: shortText(400),
   plan_index: z.number().int().min(0).optional(),
-  do: z.array(actionSchema).max(8, "no máximo 8 ações por passo"),
+  do: z.array(actionSchema).max(10, "no máximo 10 ações por passo"),
 });
 
 export const lessonScriptSchema = z
@@ -355,6 +386,9 @@ function checkCoherence(script: z.output<typeof lessonScriptSchema>, ctx: z.Refi
           break;
         case "annotate":
         case "pause":
+        case "title":
+        case "text":
+        case "example":
           break;
       }
     });

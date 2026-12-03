@@ -4,18 +4,22 @@ import "katex/dist/katex.min.css";
 import "./whiteboard.css";
 
 import katex from "katex";
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { messages } from "@/lib/i18n/pt-BR";
 import { cn } from "@/lib/utils";
 import {
   DURATIONS,
   figureDuration,
+  textDuration,
   writeDuration,
+  type BoardItem,
   type BoardState,
   type FigureItem,
   type LineItem,
   type PlotItem,
+  type TextItem,
   type TriangleItem,
+  type Zone,
 } from "./engine";
 import { type ElementGeo, figureGeometry, pointsToPath, spreadLabels } from "./figures";
 import { PLOT_SIZE, plotGeometry, TRIANGLE_SIZE, triangleGeometry } from "./geometry";
@@ -44,23 +48,30 @@ function cssVars(vars: Record<string, string>): CSSProperties {
 }
 
 /**
- * Renderização da lousa. Só desenha o estado: itens com `animated: true`
- * nasceram durante a explicação e animam ao montar; os demais aparecem prontos.
+ * Renderização da lousa, no layout do design (docs/design-reference/screens/Aula.dc.html):
+ * título à mão no topo, explicação à esquerda e, quando o Orbe abre um exemplo,
+ * a coluna "Exemplo" à direita. Em telas grandes cada coluna encolhe para caber
+ * (sem rolagem). Itens com `animated: true` nasceram durante a explicação e
+ * animam (giz escrevendo); os demais aparecem prontos.
  */
 export function Board({ state, rate, fading, instant, reducedMotion, className }: BoardProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const contentKey = useMemo(
     () =>
+      `${state.title?.id ?? ""}|` +
       state.items
         .map(
           (i) =>
             `${i.id}:${i.kind === "line" ? i.notes.length : i.kind === "plot" ? i.points.length : ""}`,
         )
         .join(","),
-    [state.items],
+    [state.items, state.title],
   );
+  const explain = state.items.filter((i) => i.zone === "explain");
+  const example = state.items.filter((i) => i.zone === "example");
+  const twoColumns = example.length > 0;
 
-  // Rolagem automática: o que acabou de ser escrito fica sempre à vista.
+  // Telas pequenas (colunas empilhadas): rola até o que acabou de ser escrito.
   useEffect(() => {
     const el = scrollRef.current;
     if (!el || typeof el.scrollTo !== "function") return;
@@ -79,25 +90,265 @@ export function Board({ state, rate, fading, instant, reducedMotion, className }
     >
       <div
         ref={scrollRef}
-        className={cn("absolute inset-0 overflow-y-auto px-5 py-5 sm:px-7", fading && "wb-fading")}
+        className={cn(
+          "wb-stage absolute inset-0 overflow-y-auto px-5 py-5 sm:px-7 sm:py-6",
+          fading && (reducedMotion ? "wb-fading" : "wb-erasing"),
+        )}
         style={cssVars({ "--wb-dur": dur(DURATIONS.clear, rate) })}
       >
-        {state.items.map((item) => {
-          switch (item.kind) {
-            case "line":
-              return <Line key={item.id} item={item} rate={rate} />;
-            case "plot":
-              return <Plot key={item.id} item={item} rate={rate} />;
-            case "triangle":
-              return <Triangle key={item.id} item={item} rate={rate} />;
-            case "figure":
-              return <Figure key={item.id} item={item} rate={rate} />;
-          }
-        })}
+        <div className={cn("wb-cols", twoColumns && "wb-cols-2")}>
+          <FitColumn zone="explain" contentKey={contentKey} instant={instant}>
+            {state.title && <Title item={state.title} rate={rate} />}
+            {explain.map((item) => (
+              <BoardItemView key={item.id} item={item} rate={rate} />
+            ))}
+          </FitColumn>
+          {twoColumns && (
+            <>
+              <div className="wb-divider" aria-hidden="true" />
+              <FitColumn zone="example" contentKey={contentKey} instant={instant}>
+                {example.map((item) => (
+                  <BoardItemView key={item.id} item={item} rate={rate} />
+                ))}
+              </FitColumn>
+            </>
+          )}
+        </div>
       </div>
+      {fading && !reducedMotion && <Eraser ms={DURATIONS.clear / Math.max(0.25, rate)} />}
     </section>
   );
 }
+
+function BoardItemView({ item, rate }: { item: BoardItem; rate: number }) {
+  switch (item.kind) {
+    case "line":
+      return <Line item={item} rate={rate} />;
+    case "text":
+      return <TextLine item={item} rate={rate} />;
+    case "plot":
+      return <Plot item={item} rate={rate} />;
+    case "triangle":
+      return <Triangle item={item} rate={rate} />;
+    case "figure":
+      return <Figure item={item} rate={rate} />;
+  }
+}
+
+/** Menor escala antes de liberar a rolagem (abaixo disso a letra fica pequena demais). */
+const MIN_SCALE = 0.62;
+
+/**
+ * Coluna que encolhe para caber na altura da lousa (só em telas grandes).
+ * A largura cresce na mesma proporção, para as linhas usarem a coluna toda.
+ */
+function FitColumn({
+  zone,
+  contentKey,
+  instant,
+  children,
+}: {
+  zone: Zone;
+  contentKey: string;
+  instant?: boolean;
+  children: React.ReactNode;
+}) {
+  const outer = useRef<HTMLDivElement>(null);
+  const inner = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState({ scale: 1, scroll: false });
+
+  useLayoutEffect(() => {
+    const o = outer.current;
+    const i = inner.current;
+    if (!o || !i || typeof window.matchMedia !== "function") return;
+    const wide = window.matchMedia("(min-width: 1024px)");
+    const measure = () => {
+      if (!wide.matches) {
+        i.style.width = "";
+        setFit((f) => (f.scale === 1 && !f.scroll ? f : { scale: 1, scroll: false }));
+        return;
+      }
+      const H = o.clientHeight;
+      let scale = 1;
+      // Duas ou três rodadas: a largura muda a quebra de linha, que muda a altura.
+      for (let k = 0; k < 3; k++) {
+        i.style.width = `${100 / scale}%`;
+        const h = i.offsetHeight;
+        const next = h > H && H > 0 ? Math.max(MIN_SCALE, H / h) : 1;
+        if (Math.abs(next - scale) < 0.005) break;
+        scale = next;
+      }
+      i.style.width = `${100 / scale}%`;
+      const scroll = scale <= MIN_SCALE && i.offsetHeight * scale > H + 1;
+      setFit((f) => (f.scale === scale && f.scroll === scroll ? f : { scale, scroll }));
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(o);
+    ro.observe(i);
+    wide.addEventListener?.("change", measure);
+    return () => {
+      ro.disconnect();
+      wide.removeEventListener?.("change", measure);
+    };
+  }, [contentKey]);
+
+  // Se nem encolhendo cabe, rola até o fim (o que acabou de ser escrito).
+  useEffect(() => {
+    const o = outer.current;
+    if (fit.scroll && o && typeof o.scrollTo === "function") {
+      o.scrollTo({ top: o.scrollHeight, behavior: instant ? "auto" : "smooth" });
+    }
+  }, [fit.scroll, contentKey, instant]);
+
+  return (
+    <div ref={outer} className={cn("wb-col", `wb-col-${zone}`, fit.scroll && "wb-col-scroll")}>
+      <div
+        ref={inner}
+        className="wb-col-inner"
+        style={{ transform: fit.scale < 1 ? `scale(${fit.scale})` : undefined }}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------------- */
+
+/** Ponta de giz: desenhada com a ponta em (0, 0), inclinada como na mão. */
+const CHALK_PATH = "M0 0 L4 -3 L30 -27 Q33 -30 36 -27 L37 -26 Q40 -23 37 -20 L11 4 L4 3 Z";
+
+function Chalk() {
+  return (
+    <svg className="wb-chalk" viewBox="-6 -34 50 44" aria-hidden="true">
+      <path d={CHALK_PATH} fill="#f6f3ea" stroke="#c9c4b5" strokeWidth={1.2} />
+      <path d="M2 -1 L8 -6" stroke="#ffffff" strokeWidth={2} strokeLinecap="round" opacity={0.7} />
+      <circle cx={-3} cy={4} r={1.2} fill="#f6f3ea" opacity={0.6} className="wb-dust" />
+      <circle cx={-1} cy={7} r={0.9} fill="#f6f3ea" opacity={0.5} className="wb-dust" />
+    </svg>
+  );
+}
+
+/** Apagador passando na lousa em zigue-zague (no "clear"). */
+function Eraser({ ms }: { ms: number }) {
+  return (
+    <div
+      className="wb-eraser"
+      aria-hidden="true"
+      style={cssVars({ "--wb-dur": `${(ms / 1000).toFixed(3)}s` })}
+    >
+      <svg viewBox="0 0 120 56">
+        <rect x="4" y="4" width="112" height="30" rx="8" fill="#7a5533" />
+        <rect x="10" y="9" width="100" height="6" rx="3" fill="#94693f" opacity={0.7} />
+        <rect x="4" y="32" width="112" height="20" rx="5" fill="#3b3b42" />
+        <rect x="4" y="44" width="112" height="8" rx="4" fill="#d8d4ca" opacity={0.55} />
+      </svg>
+    </div>
+  );
+}
+
+/**
+ * Algo sendo escrito a giz: o conteúdo aparece da esquerda para a direita e o
+ * giz acompanha (fica fora do recorte, para não ser cortado).
+ */
+function Written({
+  animated,
+  ms,
+  className,
+  extra,
+  children,
+}: {
+  animated: boolean;
+  ms: number;
+  className: string;
+  /** Desenhado fora do recorte (ex.: riscos de destaque da caixa). */
+  extra?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  const style = cssVars({ "--wb-dur": `${(ms / 1000).toFixed(3)}s` });
+  return (
+    <div className="wb-written">
+      <div className={cn(className, animated && "wb-reveal")} style={style}>
+        {children}
+      </div>
+      {animated && (
+        <span aria-hidden="true" className="wb-pen wb-pen-line" style={style}>
+          <Chalk />
+        </span>
+      )}
+      {extra}
+    </div>
+  );
+}
+
+/** Escapa texto para HTML (o resto é KaTeX gerado por nós). */
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+/** Frase com matemática entre $...$ (a matemática vira KaTeX). */
+function renderInline(text: string): string {
+  return text
+    .split("$")
+    .map((part, i) => (i % 2 === 1 ? renderTex(part) : escapeHtml(part)))
+    .join("");
+}
+
+function Title({ item, rate }: { item: NonNullable<BoardState["title"]>; rate: number }) {
+  const [ms] = useState(() => textDuration(item.text) / Math.max(0.25, rate));
+  return (
+    <div className="wb-title-wrap">
+      <Written animated={item.animated} ms={ms} className="wb-title">
+        {item.text}
+      </Written>
+      <svg
+        className="wb-underline"
+        viewBox="0 0 420 12"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <path
+          d="M2 8C80 2 220 3 418 6"
+          pathLength={item.animated ? 1 : undefined}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={3}
+          strokeLinecap="round"
+          className={cn(item.animated && "wb-draw")}
+          style={cssVars({
+            "--wb-dur": dur(500, rate),
+            "--wb-delay": `${(ms / 1000).toFixed(3)}s`,
+          })}
+        />
+      </svg>
+    </div>
+  );
+}
+
+function TextLine({ item, rate }: { item: TextItem; rate: number }) {
+  const html = useMemo(() => renderInline(item.text), [item.text]);
+  const [ms] = useState(() => textDuration(item.text || "Exemplo") / Math.max(0.25, rate));
+  const body = (
+    <Written animated={item.animated} ms={ms} className="wb-text">
+      <span dangerouslySetInnerHTML={{ __html: html }} />
+    </Written>
+  );
+  if (item.role === "text") return body;
+  return (
+    <div className="wb-example">
+      <span className={cn("wb-pill", item.animated && "wb-fade-in")}>{t.exampleLabel}</span>
+      {item.text && body}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------------- */
 
 /* ------------------------------------------------------------------------- */
 
@@ -123,9 +374,32 @@ function Line({ item, rate }: { item: LineItem; rate: number }) {
 
   return (
     <div className={cn("wb-line", item.emphasis && "wb-emph")}>
-      <div
-        className={cn("wb-eq", item.animated && "wb-reveal")}
-        style={cssVars({ "--wb-dur": `${(writeMs / 1000).toFixed(3)}s` })}
+      {!item.emphasis && <span className="wb-bullet" aria-hidden="true" />}
+      <Written
+        animated={item.animated}
+        ms={writeMs}
+        className="wb-eq"
+        extra={
+          item.emphasis && (
+            <svg
+              className={cn("wb-sparks", item.animated && "wb-fade-in")}
+              style={cssVars({
+                "--wb-dur": "0.4s",
+                "--wb-delay": `${(writeMs / 1000).toFixed(3)}s`,
+              })}
+              viewBox="0 0 46 40"
+              aria-hidden="true"
+            >
+              <path
+                d="M6 36l8-16M18 16l12-12M30 22l12-6"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={3}
+                strokeLinecap="round"
+              />
+            </svg>
+          )
+        }
       >
         {item.segments.map((seg, i) => {
           const mark = item.marks[i];
@@ -143,8 +417,7 @@ function Line({ item, rate }: { item: LineItem; rate: number }) {
             />
           );
         })}
-        {item.animated && <span aria-hidden="true" className="wb-pen wb-pen-line" />}
-      </div>
+      </Written>
       {item.notes.length > 0 && (
         <div className="wb-notes">
           {item.notes.map((note) => (
@@ -174,7 +447,7 @@ function Line({ item, rate }: { item: LineItem; rate: number }) {
 
 /* ------------------------------------------------------------------------- */
 
-/** Ponto brilhante que acompanha a curva enquanto ela é desenhada. */
+/** Giz que acompanha a curva enquanto ela é desenhada. */
 function PathPen({ pathRef, ms }: { pathRef: React.RefObject<SVGPathElement | null>; ms: number }) {
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
 
@@ -202,9 +475,8 @@ function PathPen({ pathRef, ms }: { pathRef: React.RefObject<SVGPathElement | nu
 
   if (!pos) return null;
   return (
-    <g aria-hidden="true" className="wb-svg-pen">
-      <circle cx={pos.x} cy={pos.y} r={11} fill="var(--wb-amber)" opacity={0.28} />
-      <circle cx={pos.x} cy={pos.y} r={5} fill="#fff7d8" />
+    <g aria-hidden="true" className="wb-svg-pen" transform={`translate(${pos.x} ${pos.y})`}>
+      <path d={CHALK_PATH} fill="#f6f3ea" stroke="#c9c4b5" strokeWidth={1.2} />
     </g>
   );
 }

@@ -40,6 +40,9 @@ export const LESSON_JSON_SCHEMA: Record<string, unknown> = {
             type: "array",
             items: {
               anyOf: [
+                action("title", { text: str }, ["text"]),
+                action("text", { text: str }, ["text"]),
+                action("example", { text: str }, ["text"]),
                 action("write", { latex: str, emphasis: { type: "boolean" } }, ["latex"]),
                 action("highlight", { target: str, color: { enum: ["amber", "coral", "mint"] } }, [
                   "target",
@@ -207,6 +210,7 @@ const flatFigure = z.object({
   measures: z.array(z.object({ name: z.string(), value: z.number() })),
   labels: z.array(z.object({ element: z.string(), text: z.string() })),
 });
+const flatExample = z.object({ type: z.literal("example"), text: z.string() });
 const flatReveal = z.object({
   type: z.literal("reveal"),
   element: z.string(),
@@ -238,6 +242,8 @@ export function normalizeFigures(steps: unknown): unknown {
               : {}),
           };
         }
+        const ex = flatExample.safeParse(action);
+        if (ex.success) return ex.data.text.trim() ? ex.data : { type: "example" };
         const rev = flatReveal.safeParse(action);
         if (rev.success) {
           const { text, ...rest } = rev.data;

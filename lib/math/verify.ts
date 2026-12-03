@@ -221,6 +221,15 @@ function checkFinal(check: MathCheck, ctx: Context): string | null {
 }
 
 /** Confere toda a matemática da aula. Nunca lança. */
+/** Trechos de matemática ($...$) de uma frase. */
+export function inlineMath(text: string): string[] {
+  return text
+    .split("$")
+    .filter((_, i) => i % 2 === 1)
+    .map((p) => p.trim())
+    .filter(Boolean);
+}
+
 export function verifyLesson(
   script: LessonScript,
   check: MathCheck,
@@ -258,6 +267,28 @@ export function verifyLesson(
         continue;
       }
       if (action.type === "clear") figure = null;
+      // Frases e enunciados: a matemática entre $...$ também é conferida.
+      if ((action.type === "text" || action.type === "example") && fresh && action.text) {
+        for (const latex of inlineMath(action.text)) {
+          if (!/[=≈<>]|\\approx|\\neq|\\leq|\\geq/.test(latex)) continue;
+          let parts: Part[];
+          try {
+            parts = latexToParts(latex);
+          } catch (err) {
+            if (!(err instanceof LatexConvertError)) throw err;
+            continue; // definição em texto livre: não conta como linha de conta
+          }
+          for (const part of parts) {
+            const r = checkPart(part, ctx);
+            if (r === "skip") skipped++;
+            else checked++;
+            if (r === "fail") {
+              issues.push({ step: i + 1, latex, reason: "a conta desta frase não confere" });
+            }
+          }
+        }
+        continue;
+      }
       if (action.type !== "write" || !fresh) continue;
       if (/[=≈]|\\approx/.test(action.latex)) equationLines++;
       let parts: Part[];

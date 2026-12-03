@@ -20,13 +20,30 @@ export const BOARD_RPC_TIMEOUT_MS = 8_000;
 
 const num = z.number();
 // z.union vira "anyOf" no JSON Schema (o mesmo formato que a aula por texto já usa).
+const mathText = (max: number) =>
+  z.string().describe(`Até ${max} caracteres; matemática entre $...$.`);
+
 const action = z.union([
+  z.object({
+    type: z.literal("title"),
+    text: z.string().describe("Tema escrito à mão no topo (até 40 caracteres)."),
+  }),
+  z.object({ type: z.literal("text"), text: mathText(120) }),
+  z.object({
+    type: z.literal("example"),
+    text: mathText(160).optional().describe("Enunciado curto do exemplo (coluna da direita)."),
+  }),
   z.object({
     type: z.literal("write"),
     latex: z
       .string()
-      .describe("Uma linha em LaTeX simples. Marque termos com [[ ]] para destacar depois."),
-    emphasis: z.boolean().optional().describe("Só no resultado principal."),
+      .describe(
+        "Uma linha de fórmula em LaTeX simples. Marque termos com [[ ]] para destacar depois.",
+      ),
+    emphasis: z
+      .boolean()
+      .optional()
+      .describe("Caixa de destaque: na fórmula principal e no resultado do exemplo."),
   }),
   z.object({
     type: z.literal("highlight"),
@@ -104,7 +121,7 @@ const action = z.union([
 export const DESCRIBED_ACTION_TYPES = action.options.map((o) => o.shape.type.value);
 
 export const boardToolParameters = z.object({
-  actions: z.array(action).min(1).max(8).describe("De 1 a 8 ações, executadas em ordem."),
+  actions: z.array(action).min(1).max(10).describe("De 1 a 10 ações, executadas em ordem."),
   check: z
     .object({
       variable: z.string().nullable().describe('Incógnita das contas (ex.: "x"), ou null.'),

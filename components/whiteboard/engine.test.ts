@@ -3,6 +3,7 @@ import {
   actionDuration,
   applyAction,
   buildBoard,
+  DURATIONS,
   EMPTY_BOARD,
   formatNumber,
   writeDuration,
@@ -145,7 +146,7 @@ describe("tempos e formatação", () => {
 
   it("escrita cresce com o tamanho e tem teto", () => {
     expect(writeDuration("x")).toBeLessThan(writeDuration("2x + 3 = 11"));
-    expect(writeDuration("x".repeat(500))).toBe(3200);
+    expect(writeDuration("x".repeat(500))).toBe(3600);
   });
 
   it("pause usa ms ou o padrão", () => {
@@ -173,5 +174,30 @@ describe("geometria", () => {
     expect(g.A.y).toBe(g.B.y);
     expect(g.A.x).toBe(g.C.x);
     expect((g.B.x - g.A.x) / (g.A.y - g.C.y)).toBeCloseTo(4 / 3);
+  });
+});
+
+describe("colunas da lousa (layout do design)", () => {
+  it("título no topo, explicação à esquerda e exemplo à direita; clear volta ao começo", () => {
+    let s = EMPTY_BOARD;
+    const run = (a: Parameters<typeof applyAction>[1]) => {
+      s = applyAction(s, a, { animated: false });
+    };
+    run({ type: "title", text: "Bhaskara" });
+    run({ type: "text", text: "Forma $ax^2 + bx + c = 0$." });
+    run({ type: "write", latex: "x = 1", emphasis: true });
+    run({ type: "example", text: "Resolva $x - 1 = 0$." });
+    run({ type: "write", latex: "x = 1" });
+    expect(s.title?.text).toBe("Bhaskara");
+    expect(s.items.map((i) => i.zone)).toEqual(["explain", "explain", "example", "example"]);
+    expect(s.items[2]).toMatchObject({ kind: "text", role: "example" });
+    run({ type: "clear" });
+    expect(s.title).toBeNull();
+    expect(s.zone).toBe("explain");
+    expect(s.items).toEqual([]);
+  });
+
+  it("o apagador leva mais tempo que o antigo sumiço", () => {
+    expect(DURATIONS.clear).toBeGreaterThanOrEqual(1200);
   });
 });

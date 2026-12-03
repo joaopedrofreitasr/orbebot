@@ -90,7 +90,7 @@ export function useCallBoard({ reducedMotion }: { reducedMotion: boolean }) {
       }
       const req = boardRpcPayloadSchema.safeParse(data);
       if (!req.success) {
-        return JSON.stringify({ ok: false, errors: ['envie de 1 a 8 ações em "acoes".'] });
+        return JSON.stringify({ ok: false, errors: ['envie de 1 a 10 ações em "actions".'] });
       }
 
       let result: BoardCheckResult = UNAVAILABLE;

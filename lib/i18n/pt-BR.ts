@@ -173,7 +173,11 @@ export const messages = {
     demoTitle: "Lousa: demonstração",
     demoSubtitle: "Aulas de exemplo rodando no motor da lousa. Nada aqui usa IA.",
     caption: "Legenda do Orbe",
+    exampleLabel: "Exemplo",
     actionNames: {
+      title: "título",
+      text: "texto",
+      example: "exemplo",
       write: "escreve",
       highlight: "destaca",
       strike: "risca",

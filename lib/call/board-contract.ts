@@ -39,14 +39,14 @@ export const callCheckSchema = z.strictObject({
 
 /** O que o agente manda pelo RPC (a forma fina é validada no servidor). */
 export const boardRpcPayloadSchema = z.object({
-  actions: z.array(z.unknown()).min(1).max(8),
+  actions: z.array(z.unknown()).min(1).max(10),
   check: z.unknown().optional(),
 });
 
 /** Corpo de POST /api/orbe/call/board. */
 export const boardCheckRequestSchema = z.object({
-  history: z.array(z.array(z.unknown()).max(8)).max(MAX_BOARD_HISTORY),
-  actions: z.array(z.unknown()).min(1).max(8),
+  history: z.array(z.array(z.unknown()).max(10)).max(MAX_BOARD_HISTORY),
+  actions: z.array(z.unknown()).min(1).max(10),
   check: z.unknown().optional(),
 });
 

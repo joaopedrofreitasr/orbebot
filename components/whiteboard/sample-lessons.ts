@@ -5,6 +5,119 @@ export type SampleLesson = { id: string; label: string; script: LessonScript };
 
 export const SAMPLE_LESSONS: readonly SampleLesson[] = [
   {
+    id: "bhaskara",
+    label: "Bhaskara (layout do design)",
+    script: {
+      title: "Equação do 2º grau",
+      plan: ["Forma geral", "Bhaskara", "Exemplo resolvido"],
+      steps: [
+        {
+          say: "Hoje é equação do segundo grau. Toda equação desse tipo tem esta forma, e o a nunca pode ser zero.",
+          plan_index: 0,
+          do: [
+            { type: "title", text: "Equação do 2º grau" },
+            {
+              type: "text",
+              text: "Uma equação do 2º grau tem a forma $ax^2 + bx + c = 0$, com $a \\neq 0$.",
+            },
+          ],
+        },
+        {
+          say: "Para achar as raízes, usamos a fórmula de Bhaskara. Ela depende do delta.",
+          plan_index: 1,
+          do: [
+            { type: "write", latex: "x = \\dfrac{-b \\pm \\sqrt{\\Delta}}{2a}", emphasis: true },
+            { type: "write", latex: "\\Delta = b^2 - 4ac" },
+          ],
+        },
+        {
+          say: "O sinal do delta diz quantas raízes reais a equação tem.",
+          plan_index: 1,
+          do: [
+            { type: "write", latex: "\\Delta > 0 \\Rightarrow \\text{duas raízes}" },
+            { type: "write", latex: "\\Delta = 0 \\Rightarrow \\text{uma raiz}" },
+            { type: "write", latex: "\\Delta < 0 \\Rightarrow \\text{nenhuma raiz real}" },
+          ],
+        },
+        {
+          say: "Agora um exemplo. Primeiro, separamos os coeficientes a, b e c.",
+          plan_index: 2,
+          do: [
+            { type: "example", text: "Resolva $x^2 - 5x + 6 = 0$." },
+            { type: "write", latex: "a = 1, b = -5, c = 6" },
+          ],
+        },
+        {
+          say: "Calculamos o delta: menos cinco ao quadrado, menos quatro vezes um vezes seis. Dá um.",
+          plan_index: 2,
+          do: [
+            { type: "write", latex: "\\Delta = (-5)^2 - 4 \\cdot 1 \\cdot 6" },
+            { type: "write", latex: "\\Delta = 25 - 24 = 1" },
+          ],
+        },
+        {
+          say: "Delta positivo: duas raízes. Substituindo na fórmula, chegamos em três e dois.",
+          plan_index: 2,
+          do: [
+            { type: "write", latex: "x = \\dfrac{5 \\pm \\sqrt{1}}{2}" },
+            { type: "write", latex: "x_1 = 3 \\quad x_2 = 2", emphasis: true },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    id: "piramide",
+    label: "Volume da pirâmide",
+    script: {
+      title: "Volume da pirâmide",
+      plan: ["A fórmula", "Exemplo"],
+      steps: [
+        {
+          say: "O volume da pirâmide é um terço da área da base vezes a altura. Olha a altura aqui, do topo até o centro da base.",
+          plan_index: 0,
+          do: [
+            { type: "title", text: "Volume da pirâmide" },
+            { type: "text", text: "O volume é um terço da área da base vezes a altura." },
+            {
+              type: "figure",
+              kind: "pyramid",
+              n: 4,
+              side: 6,
+              height: 4,
+              labels: { side: "6" },
+            },
+            { type: "reveal", element: "height", text: "h = 4" },
+          ],
+        },
+        {
+          say: "A fórmula fica assim. Numa base quadrada, a área da base é o lado ao quadrado.",
+          plan_index: 0,
+          do: [
+            { type: "write", latex: "V = \\dfrac{A_b \\cdot h}{3}", emphasis: true },
+            { type: "write", latex: "A_b = l^2" },
+          ],
+        },
+        {
+          say: "No nosso exemplo, o lado é seis e a altura é quatro. A base dá trinta e seis.",
+          plan_index: 1,
+          do: [
+            { type: "example", text: "Base quadrada de lado $6$ e altura $4$." },
+            { type: "write", latex: "A_b = 6^2 = 36" },
+          ],
+        },
+        {
+          say: "Trinta e seis vezes quatro, dividido por três: o volume é quarenta e oito.",
+          plan_index: 1,
+          do: [
+            { type: "write", latex: "V = \\dfrac{36 \\cdot 4}{3}" },
+            { type: "write", latex: "V = 48", emphasis: true },
+          ],
+        },
+      ],
+    },
+  },
+  {
     id: "linear",
     label: "Equação do 1º grau",
     script: {

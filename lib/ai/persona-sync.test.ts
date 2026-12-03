@@ -4,9 +4,11 @@ import {
   CALL_BOARD_RPC as AGENT_BOARD_RPC,
   FIGURE_ELEMENTS as AGENT_FIGURE_ELEMENTS,
   FIGURE_FIELDS as AGENT_FIGURE_FIELDS,
+  boardLayoutGuide as agentBoardLayoutGuide,
   figureGuide as agentFigureGuide,
 } from "@/agent/src/board-contract";
 import { figureGuide } from "@/components/whiteboard/figure-guide";
+import { boardLayoutGuide } from "@/components/whiteboard/layout-guide";
 import { FIGURE_ELEMENTS, FIGURE_FIELDS } from "@/components/whiteboard/figures";
 import { ORBE_PERSONA as AGENT_PERSONA } from "@/agent/src/persona";
 import { estimateCostUsd as agentCost } from "@/agent/src/pricing";
@@ -47,5 +49,9 @@ describe("agente de voz em sincronia com o app", () => {
   it("conhece as mesmas vozes do laboratório de voz", () => {
     expect(AGENT_VOICE_IDS).toEqual(VOICE_IDS);
     expect(AGENT_ATTR_VOICE_LAB).toBe(ATTR_VOICE_LAB);
+  });
+
+  it("monta a lousa com o mesmo guia de layout", () => {
+    expect(agentBoardLayoutGuide()).toBe(boardLayoutGuide());
   });
 });

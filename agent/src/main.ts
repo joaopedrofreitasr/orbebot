@@ -14,7 +14,13 @@ import { AGENT_NAME, loadConfig, parseCallMetadata } from "./config.js";
 import { callInstructions, greetingInstructions, TIME_UP_INSTRUCTIONS } from "./persona.js";
 import { isNoiseTranscript } from "./turns.js";
 import { buildUsageRow, insertUsage } from "./usage.js";
-import { ATTR_VOICE_LAB, speechTotals, ttsModelFor } from "./voices.js";
+import {
+  ATTR_VOICE_LAB,
+  fallbackVoices,
+  speechTotals,
+  ttsModelFor,
+  ttsOptionsFor,
+} from "./voices.js";
 
 /** O Orbe: ignora "falas" que são só ruído (não responde "não entendi" a um som). */
 class OrbeAgent extends voice.Agent {
@@ -49,12 +55,13 @@ export default defineAgent({
     }
 
     // Voz: a padrão, ou a escolhida no laboratório de voz (só no link de teste).
+    const ttsModel = ttsModelFor(meta.voice, config.ORBE_TTS);
     const tts = new inference.TTS({
-      model: ttsModelFor(meta.voice, config.ORBE_TTS),
+      model: ttsModel,
       language: "pt-BR",
-      fallback: config.ORBE_TTS_FALLBACK.split(",")
-        .map((m) => m.trim())
-        .filter(Boolean),
+      // Mais devagar que o normal: o aluno acompanha a fala e a lousa juntas.
+      modelOptions: ttsOptionsFor(ttsModel, config.ORBE_TTS_SPEED),
+      fallback: fallbackVoices(config.ORBE_TTS_FALLBACK, config.ORBE_TTS_SPEED),
     });
     let fallbackVoice: string | null = null;
     tts.on("fallback_activated", (ev) => {

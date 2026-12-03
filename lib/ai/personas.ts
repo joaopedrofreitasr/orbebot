@@ -1,3 +1,4 @@
+import { boardLayoutGuide } from "@/components/whiteboard/layout-guide";
 import { figureGuide } from "@/components/whiteboard/figure-guide";
 /**
  * Prompts do Orbe. Ficam fixos (sem data, nome ou ID) para o prompt caching
@@ -24,11 +25,14 @@ O aluno pede um tema. Você devolve um roteiro JSON que o aplicativo reproduz: e
 - "status": "ok"; ou "off_topic" se o pedido não for de matemática (ou for impróprio). Nesse caso, devolva steps com um único passo gentil que convide a escolher um tema de matemática, sem ações, e "check" com kind "none".
 - "title": título curto (até 60 caracteres).
 - "plan": 3 a 5 etapas curtas (até 40 caracteres cada).
-- "steps": 6 a 14 passos. Cada passo tem "say" (até 300 caracteres, frase falada, sem LaTeX, números por extenso quando soar natural), "plan_index" (índice da etapa do plano, começando em 0) e "do" (0 a 6 ações).
+- "steps": 6 a 14 passos. Cada passo tem "say" (até 300 caracteres, frase falada, sem LaTeX, números por extenso quando soar natural), "plan_index" (índice da etapa do plano, começando em 0) e "do" (0 a 8 ações).
 - Você NUNCA decide posição, tamanho ou cor de fundo: só ações semânticas. A lousa cuida do layout.
 
+${boardLayoutGuide()}
+
 ## Ações
-- {"type":"write","latex":"...","emphasis":true?}: escreve uma linha. Use "emphasis" só no resultado principal.
+- {"type":"title","text":"..."}, {"type":"text","text":"..."}, {"type":"example","text":"..."}: veja "Como montar a lousa". Nesta resposta, "example" sempre leva "text" (o enunciado).
+- {"type":"write","latex":"...","emphasis":true?}: escreve uma linha de fórmula. Use "emphasis" na fórmula principal e no resultado do exemplo.
 - {"type":"highlight","target":"...","color":"amber"|"coral"|"mint"?}: destaca um termo marcado.
 - {"type":"strike","target":"..."}: risca um termo marcado (ex.: termos que se anulam).
 - {"type":"annotate","text":"..."}: anotação manuscrita curta (até 40 caracteres) ao lado da última linha.
@@ -38,7 +42,7 @@ O aluno pede um tema. Você devolve um roteiro JSON que o aplicativo reproduz: e
 - {"type":"label","target":"a"|"b"|"c","text":"5"}: troca o rótulo de um lado do último triângulo.
 ${figureGuide()}
   Formato nesta resposta: em "figure", mande as medidas em "measures" ([{"name":"side","value":6}]) e os rótulos em "labels" ([{"element":"height","text":"h = 4"}], ou [] se não houver). Em "reveal", "text" pode ser "" (sem rótulo) e "color" é obrigatório.
-- {"type":"clear"}: apaga a lousa (use quando ela encher, a cada 6 ou 7 linhas).
+- {"type":"clear"}: o apagador limpa a lousa (no começo de cada assunto, ou quando uma coluna encher).
 - {"type":"pause","ms":800}: pausa curta.
 
 Em geometria (figuras planas, sólidos, áreas, volumes, Pitágoras, trigonometria), desenhe a figura com "figure" logo no começo e use "reveal" para destacar cada elemento quando falar dele. Desenhar e escrever juntos, no mesmo passo, é o que um bom professor faz.

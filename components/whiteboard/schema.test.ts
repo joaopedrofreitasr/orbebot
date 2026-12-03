@@ -86,7 +86,7 @@ describe("erros de formato", () => {
     const errs = errorsOf(withStep({ do: [{ type: "erase" }] }));
     expect(errs).toHaveLength(1);
     expect(errs[0]).toMatch(
-      /^Passo 2, ação 1 \(erase\): tipo de ação desconhecido "erase"\. Use: write, highlight/,
+      /^Passo 2, ação 1 \(erase\): tipo de ação desconhecido "erase"\. Use: title, text, example, write, highlight/,
     );
   });
 
@@ -127,8 +127,8 @@ describe("erros de formato", () => {
     expect(errorsOf(withStep({ say: "x".repeat(401), do: [] }))[0]).toMatch(
       /"say" passa de 400 caracteres/,
     );
-    const many = Array.from({ length: 9 }, () => ({ type: "pause" }));
-    expect(errorsOf(withStep({ do: many }))[0]).toMatch(/no máximo 8 ações/);
+    const many = Array.from({ length: 11 }, () => ({ type: "pause" }));
+    expect(errorsOf(withStep({ do: many }))[0]).toMatch(/no máximo 10 ações/);
     expect(errorsOf(withStep({ do: [{ type: "pause", ms: 60000 }] }))[0]).toMatch(
       /"ms" é grande demais/,
     );
@@ -251,5 +251,28 @@ describe("figure e reveal", () => {
       { type: "reveal", element: "height" },
     );
     expect(!wrong.ok && wrong.errors.join(" ")).toMatch(/não tem "height"/);
+  });
+});
+
+describe("title, text e example", () => {
+  const one = (...actions: unknown[]) =>
+    parseLessonScript({ title: "T", plan: [], steps: [{ say: "s", do: actions }] });
+
+  it("aceita o layout do design", () => {
+    expect(
+      one(
+        { type: "title", text: "Bhaskara" },
+        { type: "text", text: "Forma $ax^2 + bx + c = 0$, com $a \\neq 0$." },
+        { type: "example", text: "Resolva $x^2 - 5x + 6 = 0$." },
+        { type: "example" },
+      ).ok,
+    ).toBe(true);
+  });
+
+  it("recusa $ sem par, texto longo e campos extras", () => {
+    const dollars = one({ type: "text", text: "Forma $ax^2 + bx" });
+    expect(!dollars.ok && dollars.errors.join(" ")).toMatch(/\$ sem par/);
+    expect(one({ type: "title", text: "x".repeat(61) }).ok).toBe(false);
+    expect(one({ type: "text", text: "oi", x: 10 }).ok).toBe(false);
   });
 });

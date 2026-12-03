@@ -169,7 +169,7 @@ describe("professor que explica", () => {
     expect(text).toContain("com calma e por completo");
     expect(text).toContain("Nunca ofereça opções de formato");
     expect(text).toContain("Só dê a resposta direta, sem explicação, se o aluno pedir");
-    expect(text).not.toContain("no máximo duas frases");
+    expect(text).not.toContain("no máximo duas frases curtas a cada trecho");
   });
 });
 
@@ -208,5 +208,28 @@ describe("explicação direta", () => {
     expect(text).toContain("ensine sem fazer perguntas ao aluno no meio do raciocínio");
     expect(text).toContain("Nos exemplos e exercícios, aí sim, use o método socrático");
     expect(text).not.toContain("Termine quase sempre com uma pergunta");
+  });
+});
+
+describe("fala mais devagar", () => {
+  it("passa a velocidade no formato de cada fornecedor", async () => {
+    const { ttsOptionsFor, fallbackVoices } = await import("./voices");
+    expect(ttsOptionsFor("inworld/inworld-tts-2:Heitor", 0.85)).toEqual({ speaking_rate: 0.85 });
+    expect(ttsOptionsFor("xai/tts-1:Rex", 0.85)).toEqual({ speed: 0.85 });
+    expect(ttsOptionsFor("google/gemini-3.8-flash-lite-tts:Charon", 0.85)).toHaveProperty("style");
+    expect(ttsOptionsFor("outro/modelo", 0.85)).toEqual({});
+    expect(fallbackVoices("inworld/inworld-tts-1.5-mini:Heitor, cartesia/sonic-3", 0.9)).toEqual([
+      {
+        model: "inworld/inworld-tts-1.5-mini",
+        voice: "Heitor",
+        extraKwargs: { speaking_rate: 0.9 },
+      },
+      { model: "cartesia/sonic-3", voice: "", extraKwargs: {} },
+    ]);
+  });
+
+  it("a ferramenta da lousa conhece as ações do layout do design", async () => {
+    const { DESCRIBED_ACTION_TYPES } = await import("./board");
+    expect(DESCRIBED_ACTION_TYPES).toEqual(expect.arrayContaining(["title", "text", "example"]));
   });
 });

@@ -21,6 +21,8 @@ const envSchema = z.object({
     .string()
     .min(3)
     .default("inworld/inworld-tts-1.5-mini:Heitor,inworld/inworld-tts-2:Heitor"),
+  // Velocidade da fala do Orbe (1 = normal). Mais devagar ajuda a acompanhar a lousa.
+  ORBE_TTS_SPEED: z.coerce.number().min(0.6).max(1.2).default(0.85),
   ORBE_CALL_MAX_MINUTES: z.coerce.number().int().min(1).max(120).default(20),
   // Para gravar o uso em ai_usage. Sem eles, o agente funciona mas avisa no log.
   SUPABASE_URL: z.url().optional(),

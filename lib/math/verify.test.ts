@@ -167,3 +167,35 @@ describe("verifyLesson: erros são pegos", () => {
     expect(r.ok).toBe(false);
   });
 });
+
+describe("frases e enunciados ($...$)", () => {
+  const base: MathCheck = { variable: "x", solutions: [2, 3], values: [], final: none };
+  const one = (text: string, type: "text" | "example" = "text"): LessonScript => ({
+    title: "t",
+    plan: [],
+    steps: [{ say: "s", do: [{ type, text }] }],
+  });
+
+  it("confere a conta que aparece numa frase", () => {
+    expect(verifyLesson(one("Aqui $2 + 2 = 4$ sempre."), base).ok).toBe(true);
+    const bad = verifyLesson(one("Aqui $2 + 2 = 5$ sempre."), base);
+    expect(bad.ok).toBe(false);
+    expect(bad.issues[0]?.reason).toMatch(/frase não confere/);
+  });
+
+  it("aceita o enunciado do exemplo com as soluções certas e recusa com erradas", () => {
+    expect(verifyLesson(one("Resolva $x^2 - 5x + 6 = 0$.", "example"), base).ok).toBe(true);
+    expect(
+      verifyLesson(one("Resolva $x^2 - 5x + 6 = 0$.", "example"), { ...base, solutions: [1, 4] })
+        .ok,
+    ).toBe(false);
+  });
+
+  it("as aulas de exemplo no layout do design passam na conferência", () => {
+    expect(verifyLesson(sample("bhaskara"), base).ok).toBe(true);
+    expect(
+      verifyLesson(sample("piramide"), { variable: null, solutions: [], values: [], final: none })
+        .ok,
+    ).toBe(true);
+  });
+});

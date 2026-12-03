@@ -11,9 +11,13 @@ import { plotBounds } from "./schema";
 
 export type MarkState = { color: HighlightColor | null; struck: boolean };
 
+/** Coluna da lousa (como no design): explicação à esquerda, exemplo à direita. */
+export type Zone = "explain" | "example";
+
 export type LineItem = {
   kind: "line";
   id: number;
+  zone: Zone;
   segments: Segment[];
   /** Estado de cada segmento marcado, pelo índice em `segments`. */
   marks: Record<number, MarkState>;
@@ -25,6 +29,7 @@ export type LineItem = {
 export type PlotItem = {
   kind: "plot";
   id: number;
+  zone: Zone;
   fn: string;
   bounds: PlotBounds;
   points: Array<{ id: number; x: number; y: number; text: string; animated: boolean }>;
@@ -34,6 +39,7 @@ export type PlotItem = {
 export type TriangleItem = {
   kind: "triangle";
   id: number;
+  zone: Zone;
   a: number;
   b: number;
   labels: { a: string; b: string; c: string };
@@ -45,6 +51,7 @@ export type TriangleItem = {
 export type FigureItem = {
   kind: "figure";
   id: number;
+  zone: Zone;
   spec: FigureSpec;
   /** Rótulos dados ao desenhar (elemento -> texto). */
   labels: Record<string, string>;
@@ -59,16 +66,37 @@ export type FigureItem = {
   animated: boolean;
 };
 
-export type BoardItem = LineItem | PlotItem | TriangleItem | FigureItem;
+/** Frase curta (com matemática entre $...$) ou enunciado do exemplo. */
+export type TextItem = {
+  kind: "text";
+  id: number;
+  zone: Zone;
+  text: string;
+  /** "example": abre a coluna de exemplo (pílula "Exemplo" + enunciado). */
+  role: "text" | "example";
+  animated: boolean;
+};
+
+export type BoardItem = LineItem | PlotItem | TriangleItem | FigureItem | TextItem;
 
 export type BoardState = {
   items: BoardItem[];
   nextId: number;
+  /** Título escrito à mão no topo da lousa. */
+  title: { id: number; text: string; animated: boolean } | null;
+  /** Coluna onde as próximas ações aparecem. */
+  zone: Zone;
   /** Avisos de ações que não puderam ser aplicadas (o validador deve evitar). */
   warnings: string[];
 };
 
-export const EMPTY_BOARD: BoardState = { items: [], nextId: 1, warnings: [] };
+export const EMPTY_BOARD: BoardState = {
+  items: [],
+  nextId: 1,
+  title: null,
+  zone: "explain",
+  warnings: [],
+};
 
 type ApplyOptions = { animated: boolean };
 
@@ -78,6 +106,33 @@ export function applyAction(
   opts: ApplyOptions,
 ): BoardState {
   switch (action.type) {
+    case "title":
+      return {
+        ...state,
+        title: { id: state.nextId, text: action.text, animated: opts.animated },
+        nextId: state.nextId + 1,
+      };
+    case "text":
+      return addItem(state, {
+        kind: "text",
+        id: state.nextId,
+        zone: state.zone,
+        text: action.text,
+        role: "text",
+        animated: opts.animated,
+      });
+    case "example":
+      return addItem(
+        { ...state, zone: "example" },
+        {
+          kind: "text",
+          id: state.nextId,
+          zone: "example",
+          text: action.text ?? "",
+          role: "example",
+          animated: opts.animated,
+        },
+      );
     case "write":
       return applyWrite(state, action, opts);
     case "highlight":
@@ -116,6 +171,10 @@ export function buildBoard(script: LessonScript, n: number): BoardState {
   return state;
 }
 
+function addItem(state: BoardState, item: BoardItem): BoardState {
+  return { ...state, items: [...state.items, item], nextId: state.nextId + 1 };
+}
+
 function warn(state: BoardState, message: string): BoardState {
   return { ...state, warnings: [...state.warnings, message] };
 }
@@ -124,6 +183,7 @@ function applyWrite(state: BoardState, a: ActionOf<"write">, opts: ApplyOptions)
   const line: LineItem = {
     kind: "line",
     id: state.nextId,
+    zone: state.zone,
     segments: parseMarks(a.latex),
     marks: {},
     emphasis: a.emphasis ?? false,
@@ -183,6 +243,7 @@ function applyPlot(state: BoardState, a: ActionOf<"plot">, opts: ApplyOptions): 
   const plot: PlotItem = {
     kind: "plot",
     id: state.nextId,
+    zone: state.zone,
     fn: a.fn,
     bounds: plotBounds(a),
     points: [],
@@ -208,6 +269,7 @@ function applyTriangle(state: BoardState, a: ActionOf<"triangle">, opts: ApplyOp
   const tri: TriangleItem = {
     kind: "triangle",
     id: state.nextId,
+    zone: state.zone,
     a: a.a,
     b: a.b,
     labels: { a: a.labels?.a ?? "a", b: a.labels?.b ?? "b", c: a.labels?.c ?? "c" },
@@ -234,6 +296,7 @@ function applyFigure(state: BoardState, a: ActionOf<"figure">, opts: ApplyOption
   const fig: FigureItem = {
     kind: "figure",
     id: state.nextId,
+    zone: state.zone,
     spec: specOf(a),
     labels: a.labels ?? {},
     reveals: [],
@@ -289,7 +352,12 @@ export function visibleLength(latex: string): number {
 }
 
 export function writeDuration(latex: string): number {
-  return Math.min(3200, 350 + visibleLength(latex) * 60);
+  return Math.min(3600, 450 + visibleLength(latex) * 75);
+}
+
+/** Frases e títulos: escrita à mão um pouco mais rápida por letra. */
+export function textDuration(text: string): number {
+  return Math.min(3200, 400 + text.replace(/\$/g, "").length * 28);
 }
 
 export const DURATIONS = {
@@ -301,7 +369,8 @@ export const DURATIONS = {
   triangle: 2800,
   label: 800,
   reveal: 800,
-  clear: 450,
+  /** O apagador passa na lousa. */
+  clear: 1500,
   pauseDefault: 800,
   /** Respiro entre ações. */
   gap: 300,
@@ -311,6 +380,11 @@ export function actionDuration(action: BoardAction): number {
   switch (action.type) {
     case "write":
       return writeDuration(action.latex);
+    case "title":
+    case "text":
+      return textDuration(action.text);
+    case "example":
+      return textDuration(action.text ?? "Exemplo");
     case "pause":
       return action.ms ?? DURATIONS.pauseDefault;
     case "figure":
