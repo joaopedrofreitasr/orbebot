@@ -25,7 +25,7 @@ As telas `Canais`, `Voz`, `Sugestoes` e `Professor` são **fase 2**. Não constr
 ## 4. Requisitos funcionais
 
 ### 4.1 Conta e acesso
-- Cadastro e login com e-mail (link mágico) via Supabase Auth.
+- Cadastro e login com e-mail e senha via Supabase Auth (sem confirmação por e-mail no MVP).
 - Perfil com nome, ano escolar. Menor de idade: guardar a aceitação dos termos (`consents`) e exibir aviso de privacidade.
 - Cada aluno só vê os próprios dados (RLS).
 

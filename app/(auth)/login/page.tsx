@@ -21,7 +21,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
         <h1 className="text-[28px] font-semibold tracking-tight">{t.loginTitle}</h1>
         <p className="mt-1 text-sm text-muted">{t.loginSubtitle}</p>
       </div>
-      <Suspense fallback={<div className="h-[136px] w-full" />}>
+      <Suspense fallback={<div className="h-[360px] w-full" />}>
         <LoginFormWithParams searchParams={searchParams} />
       </Suspense>
     </Card>
@@ -32,5 +32,6 @@ async function LoginFormWithParams({ searchParams }: Pick<PageProps<"/login">, "
   const params = await searchParams;
   const next = typeof params.next === "string" ? params.next : undefined;
   const linkError = params.erro === "link";
-  return <LoginForm next={next} linkError={linkError} />;
+  const initialMode = params.criar !== undefined ? "signup" : "login";
+  return <LoginForm next={next} linkError={linkError} initialMode={initialMode} />;
 }

@@ -22,20 +22,21 @@ npx supabase db push --include-seed # aplica migrações + escola padrão + tril
 ```
 Nunca altere tabelas pelo painel: toda mudança vira um arquivo em `supabase/migrations`.
 
-## 3. Login com link mágico
-Em **Authentication → URL Configuration**:
-- **Site URL**: `http://localhost:3000` (depois, o domínio da Vercel).
-- **Redirect URLs**: `http://localhost:3000/auth/confirm` (e o equivalente em produção).
+## 3. Login com e-mail e senha
+O aluno cria a conta com e-mail e senha e já entra, sem link por e-mail.
 
-Em **Authentication → Email Templates → Magic Link**, troque o link do botão por:
-```
-{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=magiclink
-```
-Assim o link funciona mesmo se o aluno abrir o e-mail em outro aparelho.
-(O template padrão também funciona, mas só no mesmo navegador em que pediu o link.)
+Em **Authentication → Sign In / Providers → Email**:
+- **Enable Email provider**: ligado.
+- **Confirm email**: **desligado** (senão o Supabase manda um e-mail de confirmação
+  antes do primeiro acesso; o app avisa o aluno, mas o fluxo fica mais longo).
+- **Minimum password length**: 8 (o app também exige 8).
 
-O e-mail gratuito do Supabase tem limite baixo de envios por hora. Para muitos
-alunos, configure um SMTP próprio em **Authentication → SMTP Settings**.
+Em **Authentication → URL Configuration**, deixe a **Site URL** com o domínio do app
+(`http://localhost:3000` no desenvolvimento, o da Vercel em produção). Ela só é usada
+se a confirmação por e-mail for ligada no futuro (rota `/auth/confirm`).
+
+Pendente: "Esqueci minha senha" (precisa de e-mail; o Supabase gratuito tem limite
+baixo de envios por hora, então use um SMTP próprio em **Authentication → SMTP Settings**).
 
 ## 4. Testes de RLS
 Provam que um aluno não lê nem escreve dados de outro.

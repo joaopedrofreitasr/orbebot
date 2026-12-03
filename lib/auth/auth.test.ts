@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CONSENT_VERSION, hasCurrentConsents } from "./consent";
 import { isPublicPath, safeNextPath } from "./paths";
-import { loginSchema, onboardingSchema } from "./schemas";
+import { credentialsSchema, onboardingSchema } from "./schemas";
 
 describe("safeNextPath", () => {
   it("aceita caminhos internos", () => {
@@ -37,13 +37,32 @@ describe("isPublicPath", () => {
   });
 });
 
-describe("loginSchema", () => {
+describe("credentialsSchema", () => {
+  const login = { mode: "login", email: "  Ana@Exemplo.COM ", password: "x" };
+
   it("normaliza o e-mail", () => {
-    expect(loginSchema.parse({ email: "  Ana@Exemplo.COM " }).email).toBe("ana@exemplo.com");
+    expect(credentialsSchema.parse(login).email).toBe("ana@exemplo.com");
   });
 
   it("recusa e-mail inválido", () => {
-    expect(loginSchema.safeParse({ email: "ana" }).success).toBe(false);
+    expect(credentialsSchema.safeParse({ ...login, email: "ana" }).success).toBe(false);
+  });
+
+  it("exige senha para entrar", () => {
+    expect(credentialsSchema.safeParse({ ...login, password: "" }).success).toBe(false);
+  });
+
+  it("no cadastro, exige senha de 8 a 72 caracteres", () => {
+    const signup = { ...login, mode: "signup" };
+    expect(credentialsSchema.safeParse({ ...signup, password: "1234567" }).success).toBe(false);
+    expect(credentialsSchema.safeParse({ ...signup, password: "12345678" }).success).toBe(true);
+    expect(credentialsSchema.safeParse({ ...signup, password: "a".repeat(73) }).success).toBe(
+      false,
+    );
+  });
+
+  it("recusa modo desconhecido", () => {
+    expect(credentialsSchema.safeParse({ ...login, mode: "admin" }).success).toBe(false);
   });
 });
 
