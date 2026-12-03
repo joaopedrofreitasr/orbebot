@@ -13,6 +13,8 @@ import { z } from "zod";
 import {
   ATTR_LESSON_PLAN,
   CALL_BOARD_RPC,
+  CALL_LESSON_PREPARE_RPC,
+  CALL_LESSON_STEP_RPC,
   type LessonPlan,
   parseLessonPlan,
 } from "@/lib/call/board-contract";
@@ -89,10 +91,15 @@ class CallError extends Error {
  */
 export function useOrbeCall({
   onBoardRequest,
+  onLessonPrepare,
+  onLessonStep,
   onStart,
 }: {
   /** Pedido do Orbe para escrever na lousa (RPC). Devolve a resposta em JSON. */
   onBoardRequest?: (payload: string) => Promise<string>;
+  /** Aula com roteiro: preparar (buscar o roteiro) e mostrar um passo. */
+  onLessonPrepare?: (payload: string) => Promise<string>;
+  onLessonStep?: (payload: string) => Promise<string>;
   /** Chamado ao começar uma aula nova (ex.: limpar a lousa). */
   onStart?: () => void;
 } = {}) {
@@ -106,10 +113,10 @@ export function useOrbeCall({
   // Elementos <audio> da voz do Orbe: ficam num contêiner oculto, fora da árvore do React.
   const audioBox = useRef<HTMLDivElement | null>(null);
   const joinTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const handlers = useRef({ onBoardRequest, onStart });
+  const handlers = useRef({ onBoardRequest, onLessonPrepare, onLessonStep, onStart });
   useEffect(() => {
-    handlers.current = { onBoardRequest, onStart };
-  }, [onBoardRequest, onStart]);
+    handlers.current = { onBoardRequest, onLessonPrepare, onLessonStep, onStart };
+  }, [onBoardRequest, onLessonPrepare, onLessonStep, onStart]);
 
   const upsertLine = useCallback((line: Line) => {
     setLines((prev) => {
@@ -200,12 +207,25 @@ export function useOrbeCall({
       })();
     });
 
-    // Lousa: só o agente Orbe pode pedir para escrever.
+    // Lousa e aula com roteiro: só o agente Orbe pode pedir.
+    const fromAgent = (identity: string) => room.remoteParticipants.get(identity)?.isAgent;
     room.registerRpcMethod(CALL_BOARD_RPC, async (data) => {
       const handler = handlers.current.onBoardRequest;
-      if (!handler || !room.remoteParticipants.get(data.callerIdentity)?.isAgent) {
+      if (!handler || !fromAgent(data.callerIdentity)) {
         return JSON.stringify({ ok: false, errors: ["lousa indisponível."] });
       }
+      return handler(data.payload);
+    });
+    room.registerRpcMethod(CALL_LESSON_PREPARE_RPC, async (data) => {
+      const handler = handlers.current.onLessonPrepare;
+      if (!handler || !fromAgent(data.callerIdentity)) {
+        return JSON.stringify({ ok: false, reason: "error", message: "aula indisponível." });
+      }
+      return handler(data.payload);
+    });
+    room.registerRpcMethod(CALL_LESSON_STEP_RPC, async (data) => {
+      const handler = handlers.current.onLessonStep;
+      if (!handler || !fromAgent(data.callerIdentity)) return JSON.stringify({ ok: false });
       return handler(data.payload);
     });
 

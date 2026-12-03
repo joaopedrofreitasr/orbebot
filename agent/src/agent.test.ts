@@ -348,3 +348,74 @@ describe("lousa no ritmo da fala", () => {
     expect(callInstructions(1)).toContain("Nunca mande a aula inteira de uma vez");
   });
 });
+
+describe("aula com roteiro", () => {
+  async function setup(steps: string[], interruptAt = -1) {
+    const { ScriptedLesson } = await import("./lesson");
+    const drawn: number[] = [];
+    const spoken: string[] = [];
+    const lesson = new ScriptedLesson(
+      async (method, payload) => {
+        if (method === "orbe.aula.preparar") {
+          return JSON.stringify({
+            ok: true,
+            title: "Pitágoras",
+            plan: ["A", "B"],
+            steps: steps.length,
+          });
+        }
+        const { index } = JSON.parse(payload) as { index: number };
+        drawn.push(index);
+        return JSON.stringify({ ok: true, say: steps[index] });
+      },
+      async (text) => {
+        spoken.push(text);
+        return { interrupted: spoken.length - 1 === interruptAt };
+      },
+    );
+    return { lesson, drawn, spoken };
+  }
+
+  it("prepara e apresenta os passos em ordem: lousa do passo e fala do passo juntas", async () => {
+    const { lesson, drawn, spoken } = await setup(["um", "dois", "três"]);
+    expect(await lesson.prepare("Pitágoras")).toContain("Aula pronta");
+    expect(lesson.pendingStart).toBe(true);
+    await lesson.play();
+    expect(drawn).toEqual([0, 1, 2]);
+    expect(spoken).toEqual(["um", "dois", "três"]);
+    expect(lesson.active).toBe(false);
+  });
+
+  it("para quando o aluno interrompe e retoma do passo seguinte", async () => {
+    const { lesson, spoken } = await setup(["um", "dois", "três"], 1);
+    await lesson.prepare("Pitágoras");
+    await lesson.play();
+    expect(spoken).toEqual(["um", "dois"]);
+    expect(lesson.resume()).toContain("volta sozinha");
+    await lesson.play();
+    expect(spoken).toEqual(["um", "dois", "três"]);
+    expect(lesson.resume()).toContain("Não há aula");
+  });
+
+  it("tema fora de matemática e falha do navegador viram instrução clara ao Orbe", async () => {
+    const { ScriptedLesson } = await import("./lesson");
+    const off = new ScriptedLesson(
+      async () => JSON.stringify({ ok: false, reason: "off_topic", message: "Só matemática." }),
+      async () => ({ interrupted: false }),
+    );
+    expect(await off.prepare("futebol")).toContain("não é de matemática");
+    const down = new ScriptedLesson(
+      async () => {
+        throw new Error("timeout");
+      },
+      async () => ({ interrupted: false }),
+    );
+    expect(await down.prepare("Pitágoras")).toContain("Não consegui preparar");
+    expect(down.active).toBe(false);
+  });
+
+  it("o Orbe é instruído a preparar a aula em vez de improvisar", () => {
+    expect(callInstructions(1)).toContain('chame "preparar_aula"');
+    expect(callInstructions(1)).toContain('"continuar_aula"');
+  });
+});

@@ -99,6 +99,7 @@ export const messages = {
     },
     transcriptTitle: "Conversa",
     planEmpty: "O plano aparece aqui quando o Orbe começar a explicar.",
+    preparing: (topic: string) => `Preparando a aula sobre “${topic}”… leva alguns segundos.`,
     tools: {
       label: "Ferramentas da lousa",
       select: "Selecionar",

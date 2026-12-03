@@ -40,6 +40,24 @@ export function parseLessonPlan(raw: string | undefined): LessonPlan | null {
   }
 }
 
+/**
+ * Aula com roteiro: o agente pede ao navegador para preparar a aula (o navegador
+ * busca o roteiro em POST /api/orbe/lesson: Sonnet, conferência mathjs, cache) e,
+ * depois, um passo por vez: o navegador desenha o passo e devolve a fala dele.
+ * Cópias em agent/src/board-contract.ts.
+ */
+export const CALL_LESSON_PREPARE_RPC = "orbe.aula.preparar";
+export const CALL_LESSON_STEP_RPC = "orbe.aula.passo";
+
+export const lessonPrepareRequestSchema = z.object({ topic: z.string().trim().min(3).max(200) });
+export const lessonStepRequestSchema = z.object({ index: z.number().int().min(0).max(100) });
+
+export type LessonPrepareReply =
+  | { ok: true; title: string; plan: string[]; steps: number }
+  | { ok: false; reason: "off_topic" | "error"; message: string };
+
+export type LessonStepReply = { ok: true; say: string } | { ok: false };
+
 /** Passos aceitos desde o último "clear" que o navegador reenvia (coerência das marcas). */
 export const MAX_BOARD_HISTORY = 30;
 

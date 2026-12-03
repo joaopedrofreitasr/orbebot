@@ -5,6 +5,10 @@
  */
 export const CALL_BOARD_RPC = "orbe.lousa";
 
+/** Aula com roteiro: preparar (o navegador busca o roteiro) e um passo por vez. */
+export const CALL_LESSON_PREPARE_RPC = "orbe.aula.preparar";
+export const CALL_LESSON_STEP_RPC = "orbe.aula.passo";
+
 /** Atributo do plano da aula (passos e passo atual) e o máximo de passos. */
 export const ATTR_LESSON_PLAN = "orbe.plano";
 export const MAX_PLAN_STEPS = 6;

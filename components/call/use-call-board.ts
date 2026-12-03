@@ -123,6 +123,27 @@ export function useCallBoard({ reducedMotion }: { reducedMotion: boolean }) {
     [drain],
   );
 
+  /**
+   * Passo da aula com roteiro (já validado e conferido no servidor): espera a lousa
+   * terminar o passo anterior e começa este. Resolve quando o passo começa a ser
+   * desenhado, para a fala dele começar junto.
+   */
+  const playStep = useCallback(
+    async (actions: BoardAction[]) => {
+      const { signal } = abort.current;
+      while ((running.current || queue.current.length > 0) && !signal.aborted) {
+        await wait(100, signal);
+      }
+      if (signal.aborted || actions.length === 0) return;
+      history.current = actions.some((a) => a.type === "clear")
+        ? [actions]
+        : [...history.current, actions].slice(-MAX_BOARD_HISTORY);
+      queue.current.push(...actions);
+      void drain();
+    },
+    [drain],
+  );
+
   /** Lousa limpa para uma nova aula. */
   const reset = useCallback(() => {
     abort.current.abort();
@@ -136,5 +157,5 @@ export function useCallBoard({ reducedMotion }: { reducedMotion: boolean }) {
 
   useEffect(() => () => abort.current.abort(), []);
 
-  return { board, fading, handleRequest, reset };
+  return { board, fading, handleRequest, playStep, reset };
 }

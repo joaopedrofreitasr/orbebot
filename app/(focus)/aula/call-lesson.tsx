@@ -20,8 +20,9 @@ import {
   VideoOff,
   X,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useCallBoard } from "@/components/call/use-call-board";
+import { type ScriptStatus, useCallScript } from "@/components/call/use-call-script";
 import { type AgentState, useOrbeCall } from "@/components/call/use-orbe-call";
 import { inputClass } from "@/components/forms/field";
 import { Mascot } from "@/components/ui/mascot";
@@ -42,11 +43,29 @@ type CallBoard = ReturnType<typeof useCallBoard>;
 export function CallLesson({ onPreferText }: { onPreferText: () => void }) {
   const reducedMotion = useReducedMotion();
   const board = useCallBoard({ reducedMotion });
-  const call = useOrbeCall({ onBoardRequest: board.handleRequest, onStart: board.reset });
+  const script = useCallScript({ playStep: board.playStep });
+  const { reset: resetBoard } = board;
+  const { reset: resetScript } = script;
+  const onStart = useCallback(() => {
+    resetBoard();
+    resetScript();
+  }, [resetBoard, resetScript]);
+  const call = useOrbeCall({
+    onBoardRequest: board.handleRequest,
+    onLessonPrepare: script.prepare,
+    onLessonStep: script.step,
+    onStart,
+  });
   return (
     <>
       {call.status.name === "live" ? (
-        <LiveCall call={call} board={board} reducedMotion={reducedMotion} />
+        <LiveCall
+          call={call}
+          board={board}
+          plan={script.plan ?? call.plan}
+          scriptStatus={script.status}
+          reducedMotion={reducedMotion}
+        />
       ) : (
         <Lobby call={call} onPreferText={onPreferText} />
       )}
@@ -139,10 +158,15 @@ function Lobby({
 function LiveCall({
   call,
   board,
+  plan,
+  scriptStatus,
   reducedMotion,
 }: {
   call: ReturnType<typeof useOrbeCall>;
   board: CallBoard;
+  /** Plano da aula: do roteiro, ou o que o Orbe publicou. */
+  plan: LessonPlan | null;
+  scriptStatus: ScriptStatus;
   reducedMotion: boolean;
 }) {
   const elapsed = useElapsedSeconds();
@@ -193,7 +217,9 @@ function LiveCall({
             />
             <span>
               <b className="font-semibold text-text">{messages.lesson.orbeName}:</b>{" "}
-              {lastOrbe?.text ?? t.boardEmpty}
+              {scriptStatus.name === "preparing"
+                ? t.preparing(scriptStatus.topic)
+                : (lastOrbe?.text ?? t.boardEmpty)}
             </span>
           </p>
         </section>
@@ -232,7 +258,7 @@ function LiveCall({
               <Menu className="size-5" aria-hidden="true" />
               {messages.lesson.plan}
             </h2>
-            <CallPlan plan={call.plan} />
+            <CallPlan plan={plan} />
           </section>
         </aside>
       </main>

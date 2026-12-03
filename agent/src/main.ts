@@ -20,6 +20,7 @@ import { CALL_REQUEST_EXTRAS, callToolChoice, safeToolArgs } from "./claude-requ
 import { AGENT_NAME, loadConfig, parseCallMetadata } from "./config.js";
 import { callInstructions, greetingInstructions, TIME_UP_INSTRUCTIONS } from "./persona.js";
 import { isNoiseTranscript } from "./turns.js";
+import { createLessonTools, ScriptedLesson } from "./lesson.js";
 import { buildUsageRow, insertUsage } from "./usage.js";
 import { fallbackVoices, speechTotals, ttsOptionsFor } from "./voices.js";
 
@@ -136,9 +137,35 @@ export default defineAgent({
         `erro na call (${e.type}, recuperável: ${"recoverable" in e ? e.recoverable : "?"}): ${detail}`,
       );
     });
+    // Aula com roteiro: o agente apresenta passo a passo (lousa e fala juntas).
+    const lesson = new ScriptedLesson(
+      async (method, payload, timeoutMs) => {
+        const me = ctx.room.localParticipant;
+        if (!me) throw new Error("sem conexão com a sala");
+        return me.performRpc({
+          destinationIdentity: student.identity,
+          method,
+          payload,
+          responseTimeout: timeoutMs,
+        });
+      },
+      async (text) => {
+        const handle = session.say(text, { allowInterruptions: true });
+        await handle.waitForPlayout();
+        return { interrupted: handle.interrupted };
+      },
+    );
+    ctx.addShutdownCallback(async () => {
+      lesson.stopped = true;
+    });
+
     session.on(voice.AgentSessionEventTypes.AgentStateChanged, (ev) => {
       logger.info(`estado do Orbe: ${ev.oldState} -> ${ev.newState}`);
       if (ev.newState === "speaking") turns += 1;
+      // Depois da frase "vamos lá" (ou da resposta a uma dúvida), a aula começa/continua.
+      if (ev.newState === "listening" && lesson.pendingStart) {
+        void lesson.play().catch(() => undefined);
+      }
     });
 
     const startedAt = Date.now();
@@ -191,6 +218,7 @@ export default defineAgent({
     const agent = new OrbeAgent({
       instructions: callInstructions(meta.grade),
       tools: {
+        ...createLessonTools(lesson),
         // Lousa: o pedido vai para o navegador do aluno, que confere no servidor e desenha.
         lousa: createBoardTool(
           async (payload) => {

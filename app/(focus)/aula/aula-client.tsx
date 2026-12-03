@@ -2,15 +2,15 @@
 
 import { PhoneCall, RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { z } from "zod";
 import { inputClass } from "@/components/forms/field";
 import { Mascot } from "@/components/ui/mascot";
 import { Pill } from "@/components/ui/pill";
 import { PrimaryButton } from "@/components/ui/primary-button";
-import { lessonScriptSchema, type LessonScript } from "@/components/whiteboard/schema";
+import type { LessonScript } from "@/components/whiteboard/schema";
 import { messages } from "@/lib/i18n/pt-BR";
 import { CallLesson } from "./call-lesson";
 import { LiveLesson, LessonHeader } from "./live-lesson";
+import { fetchLessonScript } from "@/components/call/request-lesson";
 
 const t = messages.lesson;
 
@@ -22,39 +22,15 @@ type Phase =
   | { name: "off_topic"; message: string }
   | { name: "lesson"; script: LessonScript; cached: boolean; degraded: boolean; key: number };
 
-// A resposta da API também é validada aqui: nunca renderizamos JSON não validado.
-const lessonResponse = z.union([
-  z.object({
-    lesson: z.object({ id: z.string().nullable(), script: lessonScriptSchema }),
-    cached: z.boolean(),
-    degraded: z.boolean().optional(),
-  }),
-  z.object({ offTopic: z.literal(true), message: z.string() }),
-  z.object({ error: z.object({ code: z.string(), message: z.string() }) }),
-]);
-
 async function requestLesson(topic: string): Promise<Phase> {
-  let body: unknown;
-  try {
-    const res = await fetch("/api/orbe/lesson", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ topic }),
-    });
-    body = await res.json();
-  } catch {
-    return { name: "error", topic, message: t.networkError };
-  }
-  const parsed = lessonResponse.safeParse(body);
-  if (!parsed.success) return { name: "error", topic, message: messages.ai.errors.failed };
-  const data = parsed.data;
-  if ("error" in data) return { name: "error", topic, message: data.error.message };
-  if ("offTopic" in data) return { name: "off_topic", message: data.message };
+  const r = await fetchLessonScript(topic);
+  if (r.kind === "error") return { name: "error", topic, message: r.message };
+  if (r.kind === "off_topic") return { name: "off_topic", message: r.message };
   return {
     name: "lesson",
-    script: data.lesson.script,
-    cached: data.cached,
-    degraded: data.degraded ?? false,
+    script: r.script,
+    cached: r.cached,
+    degraded: r.degraded,
     key: Date.now(),
   };
 }
