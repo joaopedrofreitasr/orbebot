@@ -14,3 +14,6 @@ build/
 *.pem
 *.tsbuildinfo
 next-env.d.ts
+
+# Agente de voz (pacote separado)
+agent/dist/

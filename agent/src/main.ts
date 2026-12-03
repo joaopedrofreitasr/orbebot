@@ -1,0 +1,91 @@
+import { fileURLToPath } from "node:url";
+import {
+  type JobContext,
+  ServerOptions,
+  cli,
+  defineAgent,
+  inference,
+  log,
+  voice,
+} from "@livekit/agents";
+import * as anthropic from "@livekit/agents-plugin-anthropic";
+import { AGENT_NAME, loadConfig, parseCallMetadata } from "./config.js";
+import { callInstructions, GREETING_INSTRUCTIONS, TIME_UP_INSTRUCTIONS } from "./persona.js";
+import { buildUsageRow, insertUsage } from "./usage.js";
+
+export default defineAgent({
+  entry: async (ctx: JobContext) => {
+    const logger = log();
+    const config = loadConfig();
+
+    await ctx.connect();
+    const student = await ctx.waitForParticipant();
+    const meta = parseCallMetadata(student.metadata);
+    if (!meta) {
+      // Ingresso sem os dados do servidor: não é um aluno do app. Sai da sala.
+      logger.warn("call recusada: metadados ausentes ou inválidos");
+      ctx.shutdown("metadados inválidos");
+      return;
+    }
+
+    const session = new voice.AgentSession({
+      stt: new inference.STT({ model: config.ORBE_STT, language: "pt-BR" }),
+      llm: new anthropic.LLM({ model: config.AI_MODEL_FAST, maxTokens: 600, temperature: 0.6 }),
+      tts: new inference.TTS({
+        model: config.ORBE_TTS,
+        language: "pt-BR",
+        fallback: config.ORBE_TTS_FALLBACK,
+      }),
+    });
+
+    const startedAt = Date.now();
+    let usageSaved = false;
+    const saveUsage = async () => {
+      if (usageSaved) return;
+      usageSaved = true;
+      if (!config.SUPABASE_URL || !config.SUPABASE_SERVICE_ROLE_KEY) {
+        logger.warn("uso da call não gravado: faltam SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY");
+        return;
+      }
+      const row = buildUsageRow({
+        userId: student.identity,
+        schoolId: meta.schoolId,
+        fallbackModel: config.AI_MODEL_FAST,
+        modelUsage: session.usage.modelUsage,
+        durationSeconds: (Date.now() - startedAt) / 1000,
+      });
+      try {
+        await insertUsage(config.SUPABASE_URL, config.SUPABASE_SERVICE_ROLE_KEY, row);
+      } catch (err) {
+        // Nunca logar o conteúdo da conversa: só o tipo do erro.
+        logger.error(
+          `falha ao gravar o uso da call: ${err instanceof Error ? err.message : "erro"}`,
+        );
+      }
+    };
+    ctx.addShutdownCallback(saveUsage);
+
+    await session.start({
+      agent: new voice.Agent({ instructions: callInstructions(meta.grade) }),
+      room: ctx.room,
+      // A conversa não é gravada (privacidade de menores).
+      record: false,
+    });
+
+    session.generateReply({ instructions: GREETING_INSTRUCTIONS });
+
+    // Tempo máximo da aula (protege o orçamento): despede-se e encerra.
+    const timer = setTimeout(() => {
+      void (async () => {
+        try {
+          await session.generateReply({ instructions: TIME_UP_INSTRUCTIONS }).waitForPlayout();
+        } finally {
+          ctx.shutdown("tempo máximo da aula");
+        }
+      })();
+    }, config.ORBE_CALL_MAX_MINUTES * 60_000);
+    ctx.addShutdownCallback(async () => clearTimeout(timer));
+  },
+});
+
+cli.runApp(new ServerOptions({ agent: fileURLToPath(import.meta.url), agentName: AGENT_NAME }));
