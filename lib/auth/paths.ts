@@ -1,5 +1,5 @@
 // Rotas acessíveis sem login.
-const PUBLIC_PATHS = ["/login", "/auth", "/termos", "/privacidade"] as const;
+const PUBLIC_PATHS = ["/login", "/auth", "/termos", "/privacidade", "/lousa-demo"] as const;
 
 export function isPublicPath(pathname: string): boolean {
   return PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));

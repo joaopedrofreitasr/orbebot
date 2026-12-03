@@ -8,7 +8,16 @@ import { getSupabasePublicEnv } from "./env";
  * Sem sessão em rota privada -> /login?next=<rota>.
  */
 export async function updateSession(request: NextRequest) {
-  const { url, anonKey } = getSupabasePublicEnv();
+  // Sem Supabase configurado (ex.: preview sem variáveis), as rotas públicas
+  // continuam abrindo; as privadas falham com a mensagem de configuração.
+  let env: ReturnType<typeof getSupabasePublicEnv>;
+  try {
+    env = getSupabasePublicEnv();
+  } catch (err) {
+    if (isPublicPath(request.nextUrl.pathname)) return NextResponse.next({ request });
+    throw err;
+  }
+  const { url, anonKey } = env;
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(url, anonKey, {
