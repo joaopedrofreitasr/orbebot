@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   ACTION_TYPES as AGENT_ACTION_TYPES,
+  ATTR_LESSON_PLAN as AGENT_ATTR_LESSON_PLAN,
+  MAX_PLAN_STEPS as AGENT_MAX_PLAN_STEPS,
   CALL_BOARD_RPC as AGENT_BOARD_RPC,
   FIGURE_ELEMENTS as AGENT_FIGURE_ELEMENTS,
   FIGURE_FIELDS as AGENT_FIGURE_FIELDS,
@@ -14,12 +16,7 @@ import { ORBE_PERSONA as AGENT_PERSONA } from "@/agent/src/persona";
 import { estimateCostUsd as agentCost } from "@/agent/src/pricing";
 import { ORBE_PERSONA } from "./personas";
 import { ACTION_TYPES } from "@/components/whiteboard/schema";
-import { CALL_BOARD_RPC } from "@/lib/call/board-contract";
-import { ATTR_VOICE_LAB, VOICE_IDS } from "@/lib/call/voice-lab";
-import {
-  ATTR_VOICE_LAB as AGENT_ATTR_VOICE_LAB,
-  VOICE_IDS as AGENT_VOICE_IDS,
-} from "@/agent/src/voices";
+import { ATTR_LESSON_PLAN, CALL_BOARD_RPC, MAX_PLAN_STEPS } from "@/lib/call/board-contract";
 import { estimateCostUsd } from "./pricing";
 
 // O agente de voz é publicado sozinho no LiveKit Cloud e guarda cópias destes dados.
@@ -46,9 +43,9 @@ describe("agente de voz em sincronia com o app", () => {
     expect(agentFigureGuide()).toBe(figureGuide());
   });
 
-  it("conhece as mesmas vozes do laboratório de voz", () => {
-    expect(AGENT_VOICE_IDS).toEqual(VOICE_IDS);
-    expect(AGENT_ATTR_VOICE_LAB).toBe(ATTR_VOICE_LAB);
+  it("publica o plano da aula no mesmo atributo e com o mesmo limite", () => {
+    expect(AGENT_ATTR_LESSON_PLAN).toBe(ATTR_LESSON_PLAN);
+    expect(AGENT_MAX_PLAN_STEPS).toBe(MAX_PLAN_STEPS);
   });
 
   it("monta a lousa com o mesmo guia de layout", () => {

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { messages } from "@/lib/i18n/pt-BR";
-import { isVoiceLabEnabled } from "@/lib/livekit/token";
 import { AulaClient } from "./aula-client";
 
 export const metadata: Metadata = { title: `${messages.lesson.live} · Orbe` };
@@ -22,7 +21,5 @@ async function AulaWithTopic({
 }) {
   const { tema } = await searchParams;
   const topic = typeof tema === "string" ? tema.trim().slice(0, 200) : "";
-  return (
-    <AulaClient initialTopic={topic.length >= 3 ? topic : null} voiceLab={isVoiceLabEnabled()} />
-  );
+  return <AulaClient initialTopic={topic.length >= 3 ? topic : null} />;
 }

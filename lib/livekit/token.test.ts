@@ -2,7 +2,7 @@
 import { TokenVerifier } from "livekit-server-sdk";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AGENT_NAME as AGENT_SIDE_NAME, parseCallMetadata } from "@/agent/src/config";
-import { AGENT_NAME, createCallTicket, isVoiceLabEnabled } from "./token";
+import { AGENT_NAME, createCallTicket } from "./token";
 
 const SCHOOL = "7b0a7f9e-3c1d-4e8a-9b2f-1a2b3c4d5e6f";
 const KEY = "APItest";
@@ -27,6 +27,8 @@ describe("createCallTicket", () => {
     expect(claims.sub).toBe("aluno-1");
     expect(claims.name).toBe("Aluno");
     expect(JSON.parse(claims.metadata ?? "")).toEqual({ v: 1, schoolId: SCHOOL, grade: 2 });
+    // O agente entende o ingresso.
+    expect(parseCallMetadata(claims.metadata)).toEqual({ v: 1, schoolId: SCHOOL, grade: 2 });
     expect(claims.video?.room).toMatch(/^aula-[0-9a-f-]{36}$/);
     expect(claims.video?.roomJoin).toBe(true);
     // Só o microfone: sem câmera nem compartilhamento de tela.
@@ -57,36 +59,5 @@ describe("createCallTicket", () => {
 
   it("usa o mesmo nome de agente que o agente registra", () => {
     expect(AGENT_NAME).toBe(AGENT_SIDE_NAME);
-  });
-
-  it("leva a voz do teste só quando escolhida, e o agente entende", async () => {
-    const v = new TokenVerifier(KEY, SECRET);
-    const claims = await v.verify(
-      (await createCallTicket({ userId: "a", schoolId: SCHOOL, grade: 1, voice: "inworld-mini" }))
-        .token,
-    );
-    expect(JSON.parse(claims.metadata ?? "")).toEqual({
-      v: 1,
-      schoolId: SCHOOL,
-      grade: 1,
-      voice: "inworld-mini",
-    });
-    expect(parseCallMetadata(claims.metadata)?.voice).toBe("inworld-mini");
-    expect(parseCallMetadata(JSON.stringify({ v: 1, schoolId: SCHOOL, grade: 1 }))?.voice).toBe(
-      undefined,
-    );
-    expect(
-      parseCallMetadata(JSON.stringify({ v: 1, schoolId: SCHOOL, grade: 1, voice: "outra" })),
-    ).toBeNull();
-  });
-});
-
-describe("isVoiceLabEnabled", () => {
-  it("liga no link de teste e desliga no site oficial", () => {
-    expect(isVoiceLabEnabled({ VERCEL_ENV: "preview" })).toBe(true);
-    expect(isVoiceLabEnabled({})).toBe(true);
-    expect(isVoiceLabEnabled({ VERCEL_ENV: "production" })).toBe(false);
-    expect(isVoiceLabEnabled({ VERCEL_ENV: "production", ORBE_VOICE_LAB: "1" })).toBe(true);
-    expect(isVoiceLabEnabled({ VERCEL_ENV: "preview", ORBE_VOICE_LAB: "0" })).toBe(false);
   });
 });

@@ -60,8 +60,7 @@ Ela adiciona a função `call` e a coluna `audio_seconds` em `ai_usage`.
 - O agente não grava a conversa (`record: false`) e só registra números em `ai_usage`.
 - O aluno só pode publicar o microfone (sem câmera nem tela).
 
-## Laboratório de voz (teste de vozes)
-- No link de teste (preview da Vercel) e no computador de quem desenvolve, a entrada da aula mostra "Teste de voz": dá para escolher a voz do Orbe para aquela aula. No site oficial fica escondido (`ORBE_VOICE_LAB=1` liga, `0` desliga).
-- A escolha vai no ingresso (`voice`, uma de `VOICE_IDS`); o agente troca o modelo de voz (`agent/src/voices.ts`). Se a voz falhar, entra a reserva (`ORBE_TTS_FALLBACK`) e o painel avisa.
-- Durante a aula, o agente publica só números no atributo `orbe.lab` (caracteres falados, segundos de voz, duração, número de falas). Ao fim de toda aula, o log do agente mostra esses mesmos números.
+## Voz do Orbe
+- Voz definitiva: Google Gemini (Charon), em `ORBE_TTS`, 15% mais devagar (`ORBE_TTS_SPEED`). Se ela falhar, entra a reserva (`ORBE_TTS_FALLBACK`).
+- Ao fim de toda aula, o log do agente mostra só números: caracteres falados, segundos de voz, duração e número de falas.
 - Para trocar a voz de todos: mude `ORBE_TTS` nos segredos do agente no LiveKit Cloud.

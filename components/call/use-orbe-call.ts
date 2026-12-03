@@ -10,13 +10,12 @@ import {
 } from "livekit-client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { z } from "zod";
-import { CALL_BOARD_RPC } from "@/lib/call/board-contract";
 import {
-  ATTR_VOICE_LAB,
-  parseVoiceLabStats,
-  type VoiceId,
-  type VoiceLabStats,
-} from "@/lib/call/voice-lab";
+  ATTR_LESSON_PLAN,
+  CALL_BOARD_RPC,
+  type LessonPlan,
+  parseLessonPlan,
+} from "@/lib/call/board-contract";
 import { messages } from "@/lib/i18n/pt-BR";
 
 const t = messages.call;
@@ -50,13 +49,13 @@ function agentStateOf(p: Participant): AgentState {
   return s === "listening" || s === "thinking" || s === "speaking" ? s : "connecting";
 }
 
-async function fetchTicket(voice?: VoiceId): Promise<z.infer<typeof ticketSchema>> {
+async function fetchTicket(): Promise<z.infer<typeof ticketSchema>> {
   let body: unknown;
   try {
     const res = await fetch("/api/orbe/call", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify(voice ? { voice } : {}),
+      body: "{}",
     });
     body = await res.json();
   } catch {
@@ -101,8 +100,8 @@ export function useOrbeCall({
   const [agentState, setAgentState] = useState<AgentState>("connecting");
   const [lines, setLines] = useState<Line[]>([]);
   const [micOn, setMicOn] = useState(true);
-  /** Números do laboratório de voz (só no link de teste). */
-  const [lab, setLab] = useState<VoiceLabStats | null>(null);
+  /** Plano da aula que o Orbe publica (passos e passo atual). */
+  const [plan, setPlan] = useState<LessonPlan | null>(null);
   const roomRef = useRef<Room | null>(null);
   // Elementos <audio> da voz do Orbe: ficam num contêiner oculto, fora da árvore do React.
   const audioBox = useRef<HTMLDivElement | null>(null);
@@ -132,117 +131,114 @@ export function useOrbeCall({
     audioBox.current = null;
   }, []);
 
-  const start = useCallback(
-    async (voice?: VoiceId) => {
-      cleanup();
-      setLines([]);
-      setLab(null);
-      handlers.current.onStart?.();
-      setAgentState("connecting");
-      setMicOn(true);
-      setStatus({ name: "connecting" });
+  const start = useCallback(async () => {
+    cleanup();
+    setLines([]);
+    setPlan(null);
+    handlers.current.onStart?.();
+    setAgentState("connecting");
+    setMicOn(true);
+    setStatus({ name: "connecting" });
 
-      const room = new Room({ adaptiveStream: true, dynacast: true });
-      roomRef.current = room;
+    const room = new Room({ adaptiveStream: true, dynacast: true });
+    roomRef.current = room;
 
-      const onAgent = (p: Participant) => {
-        if (!p.isAgent) return;
-        if (joinTimer.current) clearTimeout(joinTimer.current);
-        joinTimer.current = null;
-        setAgentState(agentStateOf(p));
-        const stats = parseVoiceLabStats(p.attributes[ATTR_VOICE_LAB]);
-        if (stats) setLab(stats);
-      };
+    const onAgent = (p: Participant) => {
+      if (!p.isAgent) return;
+      if (joinTimer.current) clearTimeout(joinTimer.current);
+      joinTimer.current = null;
+      setAgentState(agentStateOf(p));
+      const nextPlan = parseLessonPlan(p.attributes[ATTR_LESSON_PLAN]);
+      if (nextPlan) setPlan(nextPlan);
+    };
 
-      room
-        .on(RoomEvent.ParticipantConnected, onAgent)
-        .on(RoomEvent.ParticipantAttributesChanged, (_changed, p) => onAgent(p))
-        .on(RoomEvent.TrackSubscribed, (track: RemoteTrack) => {
-          if (track.kind !== Track.Kind.Audio) return;
-          if (!audioBox.current) {
-            audioBox.current = document.createElement("div");
-            audioBox.current.hidden = true;
-            document.body.appendChild(audioBox.current);
-          }
-          audioBox.current.appendChild(track.attach());
-        })
-        .on(RoomEvent.TrackUnsubscribed, (track: RemoteTrack) => {
-          track.detach().forEach((el) => el.remove());
-        })
-        .on(RoomEvent.ParticipantDisconnected, (p) => {
-          // O Orbe saiu (fim do tempo da aula ou erro): encerra a call.
-          if (p.isAgent && roomRef.current === room) {
-            cleanup();
-            setStatus({ name: "ended" });
-          }
-        })
-        .on(RoomEvent.Disconnected, () => {
-          if (roomRef.current === room) {
-            roomRef.current = null;
-            setStatus({ name: "ended" });
-          }
-        });
-
-      // Legendas: cada segmento chega como um fluxo de texto (aos pedaços).
-      room.registerTextStreamHandler(TOPIC_TRANSCRIPTION, (reader: TextStreamReader, from) => {
-        const attrs = reader.info.attributes ?? {};
-        const id = attrs[ATTR_SEGMENT_ID] ?? reader.info.id;
-        const who = from.identity === room.localParticipant.identity ? "aluno" : "orbe";
-        void (async () => {
-          let text = "";
-          try {
-            for await (const chunk of reader) {
-              text += chunk;
-              upsertLine({ id, who, text, final: false });
-            }
-          } catch {
-            // fluxo interrompido: mantém o que chegou
-          }
-          if (text.trim()) upsertLine({ id, who, text, final: attrs[ATTR_FINAL] !== "false" });
-        })();
-      });
-
-      // Lousa: só o agente Orbe pode pedir para escrever.
-      room.registerRpcMethod(CALL_BOARD_RPC, async (data) => {
-        const handler = handlers.current.onBoardRequest;
-        if (!handler || !room.remoteParticipants.get(data.callerIdentity)?.isAgent) {
-          return JSON.stringify({ ok: false, errors: ["lousa indisponível."] });
+    room
+      .on(RoomEvent.ParticipantConnected, onAgent)
+      .on(RoomEvent.ParticipantAttributesChanged, (_changed, p) => onAgent(p))
+      .on(RoomEvent.TrackSubscribed, (track: RemoteTrack) => {
+        if (track.kind !== Track.Kind.Audio) return;
+        if (!audioBox.current) {
+          audioBox.current = document.createElement("div");
+          audioBox.current.hidden = true;
+          document.body.appendChild(audioBox.current);
         }
-        return handler(data.payload);
+        audioBox.current.appendChild(track.attach());
+      })
+      .on(RoomEvent.TrackUnsubscribed, (track: RemoteTrack) => {
+        track.detach().forEach((el) => el.remove());
+      })
+      .on(RoomEvent.ParticipantDisconnected, (p) => {
+        // O Orbe saiu (fim do tempo da aula ou erro): encerra a call.
+        if (p.isAgent && roomRef.current === room) {
+          cleanup();
+          setStatus({ name: "ended" });
+        }
+      })
+      .on(RoomEvent.Disconnected, () => {
+        if (roomRef.current === room) {
+          roomRef.current = null;
+          setStatus({ name: "ended" });
+        }
       });
 
-      try {
-        const ticket = await fetchTicket(voice);
-        if (roomRef.current !== room) return; // o aluno cancelou
-        await room.connect(ticket.serverUrl, ticket.token);
-        await room.startAudio();
+    // Legendas: cada segmento chega como um fluxo de texto (aos pedaços).
+    room.registerTextStreamHandler(TOPIC_TRANSCRIPTION, (reader: TextStreamReader, from) => {
+      const attrs = reader.info.attributes ?? {};
+      const id = attrs[ATTR_SEGMENT_ID] ?? reader.info.id;
+      const who = from.identity === room.localParticipant.identity ? "aluno" : "orbe";
+      void (async () => {
+        let text = "";
         try {
-          await room.localParticipant.setMicrophoneEnabled(true);
+          for await (const chunk of reader) {
+            text += chunk;
+            upsertLine({ id, who, text, final: false });
+          }
         } catch {
-          // Sem microfone: a aula continua, o aluno escreve as perguntas.
-          setMicOn(false);
+          // fluxo interrompido: mantém o que chegou
         }
-        setStatus({ name: "live" });
-        for (const p of room.remoteParticipants.values()) onAgent(p);
-        if (![...room.remoteParticipants.values()].some((p) => p.isAgent)) {
-          joinTimer.current = setTimeout(() => {
-            if (roomRef.current !== room) return;
-            cleanup();
-            setStatus({ name: "error", message: t.errors.agentMissing, canRetry: true });
-          }, AGENT_JOIN_TIMEOUT_MS);
-        }
-      } catch (err) {
-        if (roomRef.current !== room) return;
-        cleanup();
-        setStatus({
-          name: "error",
-          message: err instanceof CallError ? err.message : t.errors.failed,
-          canRetry: err instanceof CallError ? err.canRetry : true,
-        });
+        if (text.trim()) upsertLine({ id, who, text, final: attrs[ATTR_FINAL] !== "false" });
+      })();
+    });
+
+    // Lousa: só o agente Orbe pode pedir para escrever.
+    room.registerRpcMethod(CALL_BOARD_RPC, async (data) => {
+      const handler = handlers.current.onBoardRequest;
+      if (!handler || !room.remoteParticipants.get(data.callerIdentity)?.isAgent) {
+        return JSON.stringify({ ok: false, errors: ["lousa indisponível."] });
       }
-    },
-    [cleanup, upsertLine],
-  );
+      return handler(data.payload);
+    });
+
+    try {
+      const ticket = await fetchTicket();
+      if (roomRef.current !== room) return; // o aluno cancelou
+      await room.connect(ticket.serverUrl, ticket.token);
+      await room.startAudio();
+      try {
+        await room.localParticipant.setMicrophoneEnabled(true);
+      } catch {
+        // Sem microfone: a aula continua, o aluno escreve as perguntas.
+        setMicOn(false);
+      }
+      setStatus({ name: "live" });
+      for (const p of room.remoteParticipants.values()) onAgent(p);
+      if (![...room.remoteParticipants.values()].some((p) => p.isAgent)) {
+        joinTimer.current = setTimeout(() => {
+          if (roomRef.current !== room) return;
+          cleanup();
+          setStatus({ name: "error", message: t.errors.agentMissing, canRetry: true });
+        }, AGENT_JOIN_TIMEOUT_MS);
+      }
+    } catch (err) {
+      if (roomRef.current !== room) return;
+      cleanup();
+      setStatus({
+        name: "error",
+        message: err instanceof CallError ? err.message : t.errors.failed,
+        canRetry: err instanceof CallError ? err.canRetry : true,
+      });
+    }
+  }, [cleanup, upsertLine]);
 
   const end = useCallback(() => {
     cleanup();
@@ -276,5 +272,5 @@ export function useOrbeCall({
   // Sair da página encerra a call (e o custo dela).
   useEffect(() => cleanup, [cleanup]);
 
-  return { status, agentState, lines, micOn, lab, start, end, toggleMic, sendText };
+  return { status, agentState, lines, micOn, plan, start, end, toggleMic, sendText };
 }

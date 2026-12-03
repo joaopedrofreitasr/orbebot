@@ -59,14 +59,7 @@ async function requestLesson(topic: string): Promise<Phase> {
   };
 }
 
-export function AulaClient({
-  initialTopic,
-  voiceLab,
-}: {
-  initialTopic: string | null;
-  /** Mostra o laboratório de voz (só no link de teste). */
-  voiceLab: boolean;
-}) {
+export function AulaClient({ initialTopic }: { initialTopic: string | null }) {
   const [phase, setPhase] = useState<Phase>(() =>
     // Padrão: aula por voz. Com ?tema= (ou "prefiro digitar"), a aula por texto.
     initialTopic ? { name: "loading", topic: initialTopic } : { name: "call" },
@@ -86,7 +79,7 @@ export function AulaClient({
   }
 
   if (phase.name === "call") {
-    return <CallLesson voiceLab={voiceLab} onPreferText={() => setPhase({ name: "form" })} />;
+    return <CallLesson onPreferText={() => setPhase({ name: "form" })} />;
   }
 
   if (phase.name === "lesson") {

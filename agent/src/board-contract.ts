@@ -5,6 +5,10 @@
  */
 export const CALL_BOARD_RPC = "orbe.lousa";
 
+/** Atributo do plano da aula (passos e passo atual) e o máximo de passos. */
+export const ATTR_LESSON_PLAN = "orbe.plano";
+export const MAX_PLAN_STEPS = 6;
+
 export const ACTION_TYPES = [
   "title",
   "text",

@@ -11,9 +11,9 @@ import { z } from "zod";
  * lib/ai/persona-sync.test.ts). A validação fina fica no app; aqui o schema
  * só descreve as ações para o Claude.
  */
-import { FIGURE_KINDS } from "./board-contract.js";
+import { FIGURE_KINDS, MAX_PLAN_STEPS } from "./board-contract.js";
 
-export { ACTION_TYPES, CALL_BOARD_RPC } from "./board-contract.js";
+export { ACTION_TYPES, ATTR_LESSON_PLAN, CALL_BOARD_RPC } from "./board-contract.js";
 
 /** Tempo para o navegador conferir no servidor e responder. */
 export const BOARD_RPC_TIMEOUT_MS = 8_000;
@@ -134,6 +134,23 @@ export const boardToolParameters = z.object({
     .describe(
       "Dados para o programa conferir as contas. Mande sempre que houver equação com incógnita ou constantes.",
     ),
+  plan: z
+    .object({
+      steps: z
+        .array(z.string())
+        .optional()
+        .describe(
+          `Passos da explicação, de 2 a ${MAX_PLAN_STEPS}, com até 30 caracteres cada (ex.: ["Forma geral", "Bhaskara", "Exemplo resolvido", "Exercícios"]). Mande ao começar um assunto novo.`,
+        ),
+      current: z
+        .number()
+        .int()
+        .describe("Índice (a partir de 0) do passo que você está explicando agora."),
+    })
+    .optional()
+    .describe(
+      'Plano da aula que o aluno vê ao lado da lousa. Atualize "current" ao passar para o próximo passo.',
+    ),
 });
 
 export type BoardToolArgs = z.infer<typeof boardToolParameters>;
@@ -163,15 +180,39 @@ export function describeBoardResult(raw: string): string {
   return `A lousa recusou e nada apareceu. Corrija e chame a lousa de novo (uma vez); se não der, explique só por voz.\n${errors}`;
 }
 
-/** Cria a ferramenta. `send` entrega o pedido ao navegador do aluno (RPC). */
-export function createBoardTool(send: (payload: string) => Promise<string>) {
+export type LessonPlanUpdate = NonNullable<BoardToolArgs["plan"]>;
+
+/** Plano da aula mesclado com o anterior e limpo (só passos curtos, índice válido). */
+export function mergeLessonPlan(
+  prev: { steps: string[]; current: number } | null,
+  update: LessonPlanUpdate,
+): { steps: string[]; current: number } | null {
+  const fresh = (update.steps ?? [])
+    .map((s) => s.trim().slice(0, 40))
+    .filter(Boolean)
+    .slice(0, MAX_PLAN_STEPS);
+  const steps = fresh.length > 0 ? fresh : (prev?.steps ?? []);
+  if (steps.length === 0) return null;
+  const current = Math.min(Math.max(0, Math.trunc(update.current)), steps.length - 1);
+  return { steps, current };
+}
+
+/**
+ * Cria a ferramenta. `send` entrega o pedido ao navegador do aluno (RPC);
+ * `onPlan` recebe o plano da aula, quando vier junto.
+ */
+export function createBoardTool(
+  send: (payload: string) => Promise<string>,
+  onPlan?: (plan: LessonPlanUpdate) => void,
+) {
   return llm.tool({
     description:
       "Escreve e desenha na lousa que o aluno está vendo: contas, passos, destaques, gráficos, figuras planas e sólidos 3D (cubo, prisma, pirâmide, cilindro, cone, esfera...). Use antes de explicar em voz. O app confere a matemática e recusa linhas ou rótulos errados.",
     parameters: boardToolParameters,
-    execute: async (args: BoardToolArgs) => {
+    execute: async ({ plan, ...board }: BoardToolArgs) => {
+      if (plan) onPlan?.(plan);
       try {
-        return describeBoardResult(await send(JSON.stringify(args)));
+        return describeBoardResult(await send(JSON.stringify(board)));
       } catch {
         return BOARD_UNAVAILABLE;
       }

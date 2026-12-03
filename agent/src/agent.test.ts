@@ -140,16 +140,7 @@ describe("ferramenta lousa", () => {
   });
 });
 
-describe("laboratório de voz", () => {
-  it("escolhe o modelo da voz e cai no padrão sem escolha", async () => {
-    const { ttsModelFor, VOICE_IDS } = await import("./voices");
-    expect(ttsModelFor(undefined, "padrao")).toBe("padrao");
-    expect(ttsModelFor("atual", "padrao")).toBe("padrao");
-    for (const id of VOICE_IDS.filter((v) => v !== "atual")) {
-      expect(ttsModelFor(id, "padrao")).toMatch(/^[a-z]+\/[\w.-]+(:\w+)?$/);
-    }
-  });
-
+describe("fala do Orbe", () => {
   it("soma só a fala do Orbe (caracteres e segundos)", async () => {
     const { speechTotals } = await import("./voices");
     expect(
@@ -257,5 +248,25 @@ describe("pedido ao Claude na call (Orbe mudo)", () => {
     const prompt = callInstructions(1);
     expect(prompt).toContain("frase curta de abertura");
     expect(prompt).not.toContain("sem falar nada antes");
+  });
+});
+
+describe("plano da aula", () => {
+  it("guarda os passos e move o passo atual", async () => {
+    const { mergeLessonPlan } = await import("./board");
+    const first = mergeLessonPlan(null, { steps: [" Forma geral ", "Bhaskara", ""], current: 0 });
+    expect(first).toEqual({ steps: ["Forma geral", "Bhaskara"], current: 0 });
+    expect(mergeLessonPlan(first, { current: 1 })).toEqual({
+      steps: ["Forma geral", "Bhaskara"],
+      current: 1,
+    });
+    // Índice fora da lista fica no último passo; sem passos não há plano.
+    expect(mergeLessonPlan(first, { current: 9 })?.current).toBe(1);
+    expect(mergeLessonPlan(null, { current: 0 })).toBeNull();
+    expect(mergeLessonPlan(null, { steps: Array(9).fill("a"), current: 0 })?.steps).toHaveLength(6);
+  });
+
+  it("o Orbe é instruído a mandar o plano", () => {
+    expect(callInstructions(2)).toContain('mande "plan"');
   });
 });

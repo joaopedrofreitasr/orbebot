@@ -9,32 +9,28 @@ import {
   voice,
 } from "@livekit/agents";
 import * as anthropic from "@livekit/agents-plugin-anthropic";
-import { BOARD_RPC_TIMEOUT_MS, CALL_BOARD_RPC, createBoardTool } from "./board.js";
+import {
+  ATTR_LESSON_PLAN,
+  BOARD_RPC_TIMEOUT_MS,
+  CALL_BOARD_RPC,
+  createBoardTool,
+  mergeLessonPlan,
+} from "./board.js";
 import { CALL_REQUEST_EXTRAS, callToolChoice, safeToolArgs } from "./claude-request.js";
 import { AGENT_NAME, loadConfig, parseCallMetadata } from "./config.js";
 import { callInstructions, greetingInstructions, TIME_UP_INSTRUCTIONS } from "./persona.js";
 import { isNoiseTranscript } from "./turns.js";
 import { buildUsageRow, insertUsage } from "./usage.js";
-import {
-  ATTR_VOICE_LAB,
-  fallbackVoices,
-  speechTotals,
-  ttsModelFor,
-  ttsOptionsFor,
-} from "./voices.js";
+import { fallbackVoices, speechTotals, ttsOptionsFor } from "./voices.js";
 
 /** O Orbe: ignora "falas" que são só ruído (não responde "não entendi" a um som). */
 class OrbeAgent extends voice.Agent {
-  /** Avisado quando uma fala é ignorada (para o painel de teste). */
-  onNoise?: () => void;
-
   override async onUserTurnCompleted(
     _chatCtx: Parameters<voice.Agent["onUserTurnCompleted"]>[0],
     newMessage: Parameters<voice.Agent["onUserTurnCompleted"]>[1],
   ): Promise<void> {
     if (isNoiseTranscript(newMessage.textContent)) {
       log().info("fala ignorada: parecia ruído");
-      this.onNoise?.();
       throw new voice.StopResponse();
     }
   }
@@ -50,11 +46,17 @@ class OrbeLLM extends anthropic.LLM {
     return super.chat({
       ...rest,
       // O tool_choice vai pronto nos extras (o plugin não o sobrescreve sem toolChoice).
-      extraKwargs: { ...extraKwargs, ...CALL_REQUEST_EXTRAS, tool_choice: callToolChoice(toolChoice) },
+      extraKwargs: {
+        ...extraKwargs,
+        ...CALL_REQUEST_EXTRAS,
+        tool_choice: callToolChoice(toolChoice),
+      },
     });
   }
 
-  protected override _buildAnthropicContext(chatCtx: Parameters<anthropic.LLM["chat"]>[0]["chatCtx"]) {
+  protected override _buildAnthropicContext(
+    chatCtx: Parameters<anthropic.LLM["chat"]>[0]["chatCtx"],
+  ) {
     for (const item of chatCtx.items) {
       if (item.type === "function_call") item.args = safeToolArgs(item.args);
     }
@@ -80,23 +82,18 @@ export default defineAgent({
       return;
     }
 
-    // Voz: a padrão, ou a escolhida no laboratório de voz (só no link de teste).
-    const ttsModel = ttsModelFor(meta.voice, config.ORBE_TTS);
+    // Voz do Orbe (Gemini por padrão), com vozes reserva se ela falhar.
     const tts = new inference.TTS({
-      model: ttsModel,
+      model: config.ORBE_TTS,
       language: "pt-BR",
       // Mais devagar que o normal: o aluno acompanha a fala e a lousa juntas.
-      modelOptions: ttsOptionsFor(ttsModel, config.ORBE_TTS_SPEED),
+      modelOptions: ttsOptionsFor(config.ORBE_TTS, config.ORBE_TTS_SPEED),
       fallback: fallbackVoices(config.ORBE_TTS_FALLBACK, config.ORBE_TTS_SPEED),
     });
-    let fallbackVoice: string | null = null;
     tts.on("fallback_activated", (ev) => {
-      fallbackVoice = `${ev.provider}/${ev.model}`.slice(0, 120);
-      logger.warn(`voz reserva ativada (${ev.cause}): ${fallbackVoice}`);
+      logger.warn(`voz reserva ativada (${ev.cause}): ${ev.provider}/${ev.model}`.slice(0, 200));
     });
     let turns = 0;
-    /** Último problema da aula, em poucas palavras (só para o painel de teste). */
-    let lastIssue: string | null = null;
 
     const session = new voice.AgentSession({
       // Uma explicação pode ter vários trechos na lousa (e uma correção).
@@ -135,7 +132,6 @@ export default defineAgent({
       if (e.type === "llm_error") sayRecovery();
       const inner = "error" in e ? e.error : undefined;
       const detail = inner instanceof Error ? inner.message.slice(0, 300) : "erro";
-      lastIssue = `erro (${e.type}): ${detail}`.slice(0, 120);
       logger.error(
         `erro na call (${e.type}, recuperável: ${"recoverable" in e ? e.recoverable : "?"}): ${detail}`,
       );
@@ -157,29 +153,6 @@ export default defineAgent({
     };
     ctx.addShutdownCallback(async () => logSpeech());
 
-    // Laboratório de voz: publica os números na sala para o painel de teste.
-    if (meta.voice) {
-      const voiceId = meta.voice;
-      const lab = setInterval(() => {
-        const me = ctx.room.localParticipant;
-        if (!me) return;
-        const speech = speechTotals(session.usage.modelUsage);
-        void me
-          .setAttributes({
-            [ATTR_VOICE_LAB]: JSON.stringify({
-              voice: voiceId,
-              fallback: fallbackVoice,
-              ttsChars: speech.chars,
-              ttsSeconds: speech.seconds,
-              callSeconds: callSeconds(),
-              turns,
-              issue: lastIssue,
-            }),
-          })
-          .catch(() => undefined);
-      }, 4_000);
-      ctx.addShutdownCallback(async () => clearInterval(lab));
-    }
     let usageSaved = false;
     const saveUsage = async () => {
       if (usageSaved) return;
@@ -206,6 +179,15 @@ export default defineAgent({
     };
     ctx.addShutdownCallback(saveUsage);
 
+    // Plano da aula: publicado num atributo da sala; a tela mostra ao lado da lousa.
+    let plan: ReturnType<typeof mergeLessonPlan> = null;
+    const publishPlan = (update: Parameters<typeof mergeLessonPlan>[1]) => {
+      plan = mergeLessonPlan(plan, update);
+      const me = ctx.room.localParticipant;
+      if (!plan || !me) return;
+      void me.setAttributes({ [ATTR_LESSON_PLAN]: JSON.stringify(plan) }).catch(() => undefined);
+    };
+
     const agent = new OrbeAgent({
       instructions: callInstructions(meta.grade),
       tools: {
@@ -213,25 +195,15 @@ export default defineAgent({
         lousa: createBoardTool(async (payload) => {
           const me = ctx.room.localParticipant;
           if (!me) throw new Error("sem conexão com a sala");
-          const reply = await me
-            .performRpc({
-              destinationIdentity: student.identity,
-              method: CALL_BOARD_RPC,
-              payload,
-              responseTimeout: BOARD_RPC_TIMEOUT_MS,
-            })
-            .catch((err: unknown) => {
-              lastIssue = "a lousa não respondeu a tempo";
-              throw err;
-            });
-          if (!reply.includes('"ok":true')) lastIssue = "a lousa recusou um pedido";
-          return reply;
-        }),
+          return me.performRpc({
+            destinationIdentity: student.identity,
+            method: CALL_BOARD_RPC,
+            payload,
+            responseTimeout: BOARD_RPC_TIMEOUT_MS,
+          });
+        }, publishPlan),
       },
     });
-    agent.onNoise = () => {
-      lastIssue = "um som foi ignorado (parecia ruído)";
-    };
 
     await session.start({
       agent,

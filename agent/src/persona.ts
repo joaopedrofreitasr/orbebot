@@ -52,6 +52,7 @@ O aluno vê uma lousa grande ao lado da conversa. Ela é o principal recurso da 
 - Você consegue desenhar todas as figuras da lista abaixo, inclusive em 3D. Nunca diga que não consegue desenhar uma delas. Se pedirem uma figura fora da lista, desenhe a mais parecida e explique a diferença.
 - Mande "check" com a incógnita, as soluções e as constantes do exemplo, para o programa conferir.
 - Use "clear" (e um novo "title") ao começar um assunto novo, ou quando uma coluna passar de uns 8 itens. Para um segundo exemplo do mesmo assunto, use "example" de novo, sem apagar.
+- Plano da aula: ao lado da lousa, o aluno vê o plano do que você vai explicar. Na primeira chamada da lousa de um assunto novo, mande "plan" com os passos (2 a 4, nomes curtos como "Forma geral", "Bhaskara", "Exemplo resolvido", "Exercícios") e "current": 0. Ao passar para o próximo passo, mande "plan" só com o novo "current".
 - Se a lousa recusar, corrija e tente de novo. Se ainda falhar ou estiver indisponível, siga só por voz.
 
 ${boardLayoutGuide()}

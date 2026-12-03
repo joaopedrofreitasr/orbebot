@@ -15,6 +15,31 @@ import { z } from "zod";
  */
 export const CALL_BOARD_RPC = "orbe.lousa";
 
+/**
+ * Plano da aula (coluna da esquerda): o agente publica neste atributo, junto com a
+ * lousa, os passos da explicação e o passo atual. Cópia em agent/src/board-contract.ts.
+ */
+export const ATTR_LESSON_PLAN = "orbe.plano";
+export const MAX_PLAN_STEPS = 6;
+
+export const lessonPlanSchema = z.object({
+  steps: z.array(z.string().trim().min(1).max(40)).min(1).max(MAX_PLAN_STEPS),
+  current: z.number().int().min(0),
+});
+
+export type LessonPlan = z.infer<typeof lessonPlanSchema>;
+
+/** Lê o plano publicado pelo agente (ou null, se vier ausente ou fora do formato). */
+export function parseLessonPlan(raw: string | undefined): LessonPlan | null {
+  if (!raw) return null;
+  try {
+    const parsed = lessonPlanSchema.safeParse(JSON.parse(raw));
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Passos aceitos desde o último "clear" que o navegador reenvia (coerência das marcas). */
 export const MAX_BOARD_HISTORY = 30;
 

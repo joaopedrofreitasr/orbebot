@@ -1,6 +1,25 @@
 "use client";
 
-import { Keyboard, Mic, MicOff, PhoneCall, RotateCcw, Send } from "lucide-react";
+import {
+  AudioLines,
+  Check,
+  Ellipsis,
+  Eraser,
+  Image as ImageIcon,
+  Keyboard,
+  Menu,
+  Mic,
+  MicOff,
+  MousePointer2,
+  Pencil,
+  PhoneCall,
+  Play,
+  RotateCcw,
+  ScreenShare,
+  Send,
+  VideoOff,
+  X,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useCallBoard } from "@/components/call/use-call-board";
 import { type AgentState, useOrbeCall } from "@/components/call/use-orbe-call";
@@ -10,7 +29,7 @@ import { Pill } from "@/components/ui/pill";
 import { PrimaryButton } from "@/components/ui/primary-button";
 import { Board } from "@/components/whiteboard/board";
 import { useReducedMotion } from "@/components/whiteboard/player-controls";
-import { VOICE_IDS, type VoiceId, type VoiceLabStats } from "@/lib/call/voice-lab";
+import type { LessonPlan } from "@/lib/call/board-contract";
 import { messages } from "@/lib/i18n/pt-BR";
 import { cn } from "@/lib/utils";
 import { LessonHeader } from "./live-lesson";
@@ -20,13 +39,7 @@ const t = messages.call;
 type CallBoard = ReturnType<typeof useCallBoard>;
 
 /** Aula por voz com o Orbe: conversa + lousa que ele escreve enquanto explica. */
-export function CallLesson({
-  onPreferText,
-  voiceLab = false,
-}: {
-  onPreferText: () => void;
-  voiceLab?: boolean;
-}) {
+export function CallLesson({ onPreferText }: { onPreferText: () => void }) {
   const reducedMotion = useReducedMotion();
   const board = useCallBoard({ reducedMotion });
   const call = useOrbeCall({ onBoardRequest: board.handleRequest, onStart: board.reset });
@@ -35,7 +48,7 @@ export function CallLesson({
       {call.status.name === "live" ? (
         <LiveCall call={call} board={board} reducedMotion={reducedMotion} />
       ) : (
-        <Lobby call={call} voiceLab={voiceLab} onPreferText={onPreferText} />
+        <Lobby call={call} onPreferText={onPreferText} />
       )}
     </>
   );
@@ -43,16 +56,13 @@ export function CallLesson({
 
 function Lobby({
   call,
-  voiceLab,
   onPreferText,
 }: {
   call: ReturnType<typeof useOrbeCall>;
-  voiceLab: boolean;
   onPreferText: () => void;
 }) {
   const { status } = call;
-  const [voice, setVoice] = useState<VoiceId>("atual");
-  const startCall = () => void call.start(voiceLab ? voice : undefined);
+  const startCall = () => void call.start();
   return (
     <div className="flex min-h-dvh flex-col px-4 py-5 sm:px-6">
       <LessonHeader />
@@ -116,10 +126,6 @@ function Lobby({
             </>
           )}
 
-          {voiceLab && status.name !== "connecting" && (
-            <VoicePicker value={voice} onChange={setVoice} />
-          )}
-
           <Pill onClick={onPreferText}>
             <Keyboard className="size-4" aria-hidden="true" />
             {t.preferText}
@@ -140,19 +146,12 @@ function LiveCall({
   reducedMotion: boolean;
 }) {
   const elapsed = useElapsedSeconds();
-  const [text, setText] = useState("");
-  const listRef = useRef<HTMLOListElement>(null);
+  const [chatOpen, setChatOpen] = useState(false);
   const speaking = call.agentState === "speaking";
   const lastOrbe = call.lines.findLast((l) => l.who === "orbe");
 
-  // Acompanha a conversa: rola até a última fala.
-  useEffect(() => {
-    const el = listRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, [call.lines]);
-
   return (
-    // No desktop a aula cabe exatamente na tela (como no protótipo); no celular, rola.
+    // No desktop a aula cabe exatamente na tela (como no design); no celular, rola.
     <div className="flex min-h-dvh flex-col gap-[18px] px-4 py-5 sm:px-6 lg:h-dvh lg:min-h-[720px]">
       <LessonHeader elapsed={elapsed} onEnd={call.end} />
 
@@ -162,14 +161,17 @@ function LiveCall({
       >
         <h1 className="sr-only">{t.lobbyTitle}</h1>
 
-        {/* Lousa: o centro da aula (como no protótipo, ocupa quase toda a tela) */}
+        {/* Lousa: o centro da aula */}
         <section
           aria-label={messages.whiteboard.boardLabel}
-          className="flex min-w-0 flex-1 flex-col gap-4 rounded-card-lg border border-border bg-board px-4 py-4 sm:px-7 sm:py-6 lg:order-2"
+          className="flex min-w-0 flex-1 flex-col gap-[18px] rounded-card-lg border border-border bg-board px-4 py-4 sm:px-7 sm:py-6 lg:order-2"
         >
-          <span className="self-start rounded-pill border border-border-strong bg-panel px-5 py-2 text-sm text-text">
-            {board.board.title?.text ?? messages.whiteboard.boardLabel}
-          </span>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="rounded-pill border border-border-strong bg-panel px-5 py-2 text-sm text-text">
+              {board.board.title?.text ?? messages.whiteboard.boardLabel}
+            </span>
+            <BoardTools />
+          </div>
           <Board
             state={board.board}
             rate={1}
@@ -178,7 +180,10 @@ function LiveCall({
             className="min-h-[420px] flex-1 rounded-none border-0 bg-transparent shadow-none lg:min-h-0"
           />
           {/* Legenda: a última fala do Orbe */}
-          <p className="flex items-start gap-3 rounded-[14px] border border-border bg-panel px-4 py-2.5 text-sm leading-snug text-text-soft">
+          <p
+            aria-live="polite"
+            className="flex items-start gap-3 rounded-[14px] border border-border bg-panel px-4 py-2.5 text-sm leading-snug text-text-soft"
+          >
             <i
               className={cn(
                 "mt-1.5 size-2 shrink-0 rounded-full",
@@ -191,14 +196,13 @@ function LiveCall({
               {lastOrbe?.text ?? t.boardEmpty}
             </span>
           </p>
-          {call.lab && <VoiceLabPanel stats={call.lab} />}
         </section>
 
         <aside className="flex flex-col gap-[18px] lg:order-1 lg:min-h-0 lg:w-[318px] lg:shrink-0">
           {/* Orbe */}
           <section
             aria-label={messages.lesson.orbeName}
-            className="relative flex h-[230px] items-start justify-center overflow-hidden rounded-card-lg border border-border bg-gradient-to-b from-panel-2 to-panel pt-3.5 lg:h-[min(384px,40dvh)] lg:shrink-0"
+            className="relative flex h-[230px] items-start justify-center overflow-hidden rounded-card-lg border border-border bg-gradient-to-b from-panel-2 to-panel pt-3.5 lg:h-[min(384px,42dvh)] lg:shrink-0"
           >
             <Mascot
               size={170}
@@ -206,7 +210,7 @@ function LiveCall({
               className={cn("lg:hidden", speaking && !reducedMotion && "animate-pulse")}
             />
             <Mascot
-              size={250}
+              size={260}
               alt=""
               priority
               className={cn("hidden lg:block", speaking && !reducedMotion && "animate-pulse")}
@@ -222,101 +226,298 @@ function LiveCall({
             </div>
           </section>
 
-          {/* Conversa */}
-          <section className="flex min-h-[240px] flex-1 flex-col gap-3 rounded-card-lg border border-border bg-panel p-[18px] lg:min-h-0">
-            <h2 className="px-1 text-[15px] font-semibold text-text">{t.transcriptTitle}</h2>
-            <ol
-              ref={listRef}
-              aria-live="polite"
-              className="flex max-h-[40vh] min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto pr-1 lg:max-h-none"
-            >
-              {call.lines.length === 0 && (
-                <li className="px-1 text-[14px] text-muted">{t.transcriptEmpty}</li>
-              )}
-              {call.lines.map((line) => (
-                <li
-                  key={line.id}
-                  className={cn(
-                    "max-w-[92%] rounded-field px-3.5 py-2 text-[14px] leading-snug",
-                    line.who === "orbe"
-                      ? "self-start border border-border bg-panel-2 text-text"
-                      : "self-end bg-panel-3 text-text",
-                    !line.final && "opacity-70",
-                  )}
-                >
-                  <span className="mb-0.5 block text-xs font-semibold text-muted">
-                    {line.who === "orbe" ? messages.lesson.orbeName : t.you}
-                  </span>
-                  {line.text}
-                </li>
-              ))}
-            </ol>
-
-            <form
-              className="flex gap-2"
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!text.trim()) return;
-                void call.sendText(text);
-                setText("");
-              }}
-            >
-              <label htmlFor="mensagem" className="sr-only">
-                {t.typeLabel}
-              </label>
-              <input
-                id="mensagem"
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                maxLength={300}
-                autoComplete="off"
-                placeholder={t.typePlaceholder}
-                className={inputClass}
-              />
-              <button
-                type="submit"
-                disabled={!text.trim()}
-                aria-label={t.send}
-                className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-pill bg-primary-bg px-3.5 text-primary-fg disabled:opacity-50"
-              >
-                <Send className="size-4" aria-hidden="true" />
-              </button>
-            </form>
+          {/* Plano da aula (o Orbe publica os passos enquanto explica) */}
+          <section className="flex flex-col gap-1.5 rounded-card-lg border border-border bg-panel px-[18px] pt-[18px] pb-3.5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+            <h2 className="flex items-center gap-3 px-1 pb-2 text-[15px] font-semibold text-text">
+              <Menu className="size-5" aria-hidden="true" />
+              {messages.lesson.plan}
+            </h2>
+            <CallPlan plan={call.plan} />
           </section>
         </aside>
       </main>
 
       {/* Controles da chamada (no celular, ficam sempre à mão) */}
       <div className="sticky bottom-3 z-10 flex justify-center lg:static">
-        <div
-          role="toolbar"
-          aria-label={t.controls}
-          className="flex items-center gap-3.5 rounded-pill border border-border bg-panel px-4 py-2.5"
-        >
-          <button
-            type="button"
-            onClick={() => void call.toggleMic()}
-            aria-pressed={call.micOn}
-            aria-label={call.micOn ? t.micMute : t.micUnmute}
-            className={cn(
-              "grid size-[60px] place-items-center rounded-full border transition-[background-color]",
-              call.micOn
-                ? "border-transparent bg-text text-bg"
-                : "border-border bg-panel-3 text-text",
-            )}
+        <div className="relative">
+          {chatOpen && <ChatPanel call={call} onClose={() => setChatOpen(false)} />}
+          <div
+            role="toolbar"
+            aria-label={t.controls}
+            className="flex items-center gap-3 rounded-pill border border-border bg-panel px-4 py-2.5 sm:gap-3.5"
           >
-            {call.micOn ? (
-              <Mic className="size-6" aria-hidden="true" />
-            ) : (
-              <MicOff className="size-6" aria-hidden="true" />
-            )}
-          </button>
-          <span className="pr-2 text-sm text-text-soft" aria-hidden="true">
-            {call.micOn ? t.micOn : t.micOff}
-          </span>
+            <button
+              type="button"
+              onClick={() => void call.toggleMic()}
+              aria-pressed={call.micOn}
+              aria-label={call.micOn ? t.micMute : t.micUnmute}
+              title={call.micOn ? t.micMute : t.micUnmute}
+              className={cn(
+                "grid size-[60px] place-items-center rounded-full border transition-[background-color]",
+                call.micOn
+                  ? "border-transparent bg-text text-bg"
+                  : "border-border bg-panel-3 text-text",
+              )}
+            >
+              {call.micOn ? (
+                <Mic className="size-6" aria-hidden="true" />
+              ) : (
+                <MicOff className="size-6" aria-hidden="true" />
+              )}
+            </button>
+            <RoundButton
+              label={t.repeat}
+              onClick={() => void call.sendText(t.repeatText)}
+              icon={<AudioLines className="size-6" aria-hidden="true" />}
+            />
+            <RoundButton
+              label={`${t.camera} (${t.soon})`}
+              disabled
+              icon={<VideoOff className="size-6" aria-hidden="true" />}
+            />
+            <RoundButton
+              label={`${t.screen} (${t.soon})`}
+              disabled
+              icon={<ScreenShare className="size-6" aria-hidden="true" />}
+            />
+            <RoundButton
+              label={chatOpen ? t.closeMore : t.more}
+              pressed={chatOpen}
+              onClick={() => setChatOpen((v) => !v)}
+              icon={<Ellipsis className="size-6" aria-hidden="true" />}
+            />
+          </div>
         </div>
       </div>
     </div>
+  );
+}
+
+function RoundButton({
+  label,
+  icon,
+  onClick,
+  disabled,
+  pressed,
+}: {
+  label: string;
+  icon: React.ReactNode;
+  onClick?: () => void;
+  disabled?: boolean;
+  pressed?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+      aria-pressed={pressed}
+      title={label}
+      className={cn(
+        "grid size-12 place-items-center rounded-full border text-text transition-[border-color,background-color] sm:size-14",
+        pressed ? "border-border-strong bg-panel-3" : "border-border bg-panel-2",
+        disabled ? "cursor-not-allowed opacity-45" : "hover:border-border-strong",
+      )}
+    >
+      {icon}
+    </button>
+  );
+}
+
+/** Ferramentas da lousa (como no design). Desenhar junto com o Orbe vem depois. */
+function BoardTools() {
+  const tools = t.tools;
+  const soon = (name: string) => `${name} (${t.soon})`;
+  const base = "grid h-11 w-12 place-items-center rounded-field border";
+  return (
+    <div role="toolbar" aria-label={tools.label} className="hidden flex-wrap gap-2 sm:flex">
+      <button
+        type="button"
+        aria-label={tools.select}
+        aria-pressed
+        title={tools.select}
+        className={cn(base, "border-border-strong bg-panel-3 text-text")}
+      >
+        <MousePointer2 className="size-[18px] fill-current" aria-hidden="true" />
+      </button>
+      {(
+        [
+          [tools.pencil, <Pencil key="p" className="size-[18px]" aria-hidden="true" />],
+          [tools.eraser, <Eraser key="e" className="size-[18px]" aria-hidden="true" />],
+          [
+            tools.text,
+            <span key="t" className="font-math text-xl leading-none" aria-hidden="true">
+              T
+            </span>,
+          ],
+          [
+            tools.fn,
+            <span key="f" className="font-math text-[17px] leading-none italic" aria-hidden="true">
+              f(x)
+            </span>,
+          ],
+          [tools.image, <ImageIcon key="i" className="size-[18px]" aria-hidden="true" />],
+        ] as const
+      ).map(([name, icon]) => (
+        <button
+          key={name}
+          type="button"
+          disabled
+          aria-label={soon(name)}
+          title={soon(name)}
+          className={cn(
+            base,
+            "cursor-not-allowed border-border bg-panel text-text-soft opacity-60",
+          )}
+        >
+          {icon}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Plano da aula: passos feitos (✓), o atual (▶) e os próximos (○). */
+function CallPlan({ plan }: { plan: LessonPlan | null }) {
+  if (!plan) return <p className="px-2.5 text-[14px] leading-snug text-muted">{t.planEmpty}</p>;
+  return (
+    <ol className="flex flex-col gap-1.5">
+      {plan.steps.map((step, i) => {
+        const current = i === plan.current;
+        const done = i < plan.current;
+        return (
+          <li
+            key={`${i}-${step}`}
+            aria-current={current ? "step" : undefined}
+            className={cn(
+              "flex min-h-11 items-center gap-3 rounded-field px-2.5 text-[14px]",
+              current
+                ? "bg-panel-3 font-semibold text-text"
+                : done
+                  ? "text-text-soft"
+                  : "text-muted",
+            )}
+          >
+            <span
+              className={cn(
+                "grid size-[22px] shrink-0 place-items-center rounded-full text-xs",
+                done ? "bg-text text-bg" : current ? "text-text" : "border-2 border-border-strong",
+              )}
+            >
+              {done ? (
+                <Check className="size-3.5" strokeWidth={3} aria-hidden="true" />
+              ) : current ? (
+                <Play className="size-4 fill-current" aria-hidden="true" />
+              ) : null}
+            </span>
+            {step}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** Conversa da aula e campo para escrever ao Orbe (abre pelo botão "…"). */
+function ChatPanel({
+  call,
+  onClose,
+}: {
+  call: ReturnType<typeof useOrbeCall>;
+  onClose: () => void;
+}) {
+  const [text, setText] = useState("");
+  const listRef = useRef<HTMLOListElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    inputRef.current?.focus();
+  }, []);
+
+  // Acompanha a conversa: rola até a última fala.
+  useEffect(() => {
+    const el = listRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [call.lines]);
+
+  return (
+    <section
+      aria-label={t.transcriptTitle}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") onClose();
+      }}
+      className="absolute bottom-full left-1/2 mb-3 flex max-h-[min(60dvh,520px)] w-[min(440px,calc(100vw-2rem))] -translate-x-1/2 flex-col gap-3 rounded-card-lg border border-border bg-panel p-[18px] shadow-2xl"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="px-1 text-[15px] font-semibold text-text">{t.transcriptTitle}</h2>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={t.closeMore}
+          className="grid size-11 place-items-center rounded-full text-text-soft hover:text-text"
+        >
+          <X className="size-5" aria-hidden="true" />
+        </button>
+      </div>
+      <ol
+        ref={listRef}
+        aria-live="polite"
+        className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto pr-1"
+      >
+        {call.lines.length === 0 && (
+          <li className="px-1 text-[14px] text-muted">{t.transcriptEmpty}</li>
+        )}
+        {call.lines.map((line) => (
+          <li
+            key={line.id}
+            className={cn(
+              "max-w-[92%] rounded-field px-3.5 py-2 text-[14px] leading-snug",
+              line.who === "orbe"
+                ? "self-start border border-border bg-panel-2 text-text"
+                : "self-end bg-panel-3 text-text",
+              !line.final && "opacity-70",
+            )}
+          >
+            <span className="mb-0.5 block text-xs font-semibold text-muted">
+              {line.who === "orbe" ? messages.lesson.orbeName : t.you}
+            </span>
+            {line.text}
+          </li>
+        ))}
+      </ol>
+      <form
+        className="flex gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!text.trim()) return;
+          void call.sendText(text);
+          setText("");
+        }}
+      >
+        <label htmlFor="mensagem" className="sr-only">
+          {t.typeLabel}
+        </label>
+        <input
+          ref={inputRef}
+          id="mensagem"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          maxLength={300}
+          autoComplete="off"
+          placeholder={t.typePlaceholder}
+          className={inputClass}
+        />
+        <button
+          type="submit"
+          disabled={!text.trim()}
+          aria-label={t.send}
+          className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-pill bg-primary-bg px-3.5 text-primary-fg disabled:opacity-50"
+        >
+          <Send className="size-4" aria-hidden="true" />
+        </button>
+      </form>
+    </section>
   );
 }
 
@@ -347,65 +548,4 @@ function useElapsedSeconds(): number {
     return () => clearInterval(id);
   }, []);
   return elapsed;
-}
-
-/** Escolha da voz do Orbe (só no link de teste). */
-function VoicePicker({ value, onChange }: { value: VoiceId; onChange: (v: VoiceId) => void }) {
-  const lab = t.lab;
-  return (
-    <fieldset className="w-full rounded-card border border-border bg-panel px-4 py-3 text-left">
-      <legend className="px-1 text-sm font-semibold text-text">{lab.title}</legend>
-      <p className="mb-2 text-[13px] text-muted">{lab.hint}</p>
-      <label htmlFor="voz" className="sr-only">
-        {lab.voiceLabel}
-      </label>
-      <select
-        id="voz"
-        value={value}
-        onChange={(e) => {
-          const next = VOICE_IDS.find((v) => v === e.target.value);
-          if (next) onChange(next);
-        }}
-        className={cn(inputClass, "py-2")}
-      >
-        {VOICE_IDS.map((id) => (
-          <option key={id} value={id}>
-            {lab.voices[id]}
-          </option>
-        ))}
-      </select>
-    </fieldset>
-  );
-}
-
-/** Quanto o Orbe falou nesta aula (só no link de teste). */
-function VoiceLabPanel({ stats }: { stats: VoiceLabStats }) {
-  const lab = t.lab;
-  const share =
-    stats.callSeconds > 0 ? Math.round((stats.ttsSeconds / stats.callSeconds) * 100) : 0;
-  return (
-    <section
-      aria-label={lab.panelLabel}
-      className="flex flex-col gap-1 rounded-[14px] border border-dashed border-border-strong px-4 py-2 text-[13px] text-muted"
-    >
-      <p>
-        <b className="font-semibold text-text">{lab.voice}:</b> {lab.voices[stats.voice]}
-      </p>
-      {stats.issue && (
-        <p>
-          <b className="font-semibold text-text">{lab.issue}:</b> {stats.issue}
-        </p>
-      )}
-      {stats.fallback && (
-        <p role="status" className="text-text">
-          {lab.fallback(stats.fallback)}
-        </p>
-      )}
-      <p>
-        {lab.speech(stats.ttsSeconds, stats.callSeconds)} ({lab.share(share)}) ·{" "}
-        {lab.chars(stats.ttsChars)}
-        {stats.turns > 0 && <> · {lab.perTurn(Math.round(stats.ttsChars / stats.turns))}</>}
-      </p>
-    </section>
-  );
 }

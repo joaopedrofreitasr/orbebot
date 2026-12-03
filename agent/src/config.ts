@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { VOICE_IDS } from "./voices.js";
 
 /**
  * Configuração do agente, lida das variáveis de ambiente (segredos do LiveKit Cloud).
@@ -47,8 +46,6 @@ export const callMetadataSchema = z.object({
   v: z.literal(1),
   schoolId: z.uuid(),
   grade: z.union([z.literal(1), z.literal(2), z.literal(3)]).nullable(),
-  // Só no link de teste: voz escolhida no laboratório de voz.
-  voice: z.enum(VOICE_IDS).optional(),
 });
 
 export type CallMetadata = z.infer<typeof callMetadataSchema>;
