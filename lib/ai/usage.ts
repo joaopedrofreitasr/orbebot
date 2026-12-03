@@ -2,7 +2,14 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { estimateCostUsd, type TokenUsage } from "./pricing";
 
-export type AiFeature = "chat" | "lesson" | "flashcards" | "questions" | "material" | "moderation";
+export type AiFeature =
+  | "chat"
+  | "lesson"
+  | "flashcards"
+  | "questions"
+  | "material"
+  | "moderation"
+  | "call";
 
 export type UsageRecord = {
   userId: string;

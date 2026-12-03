@@ -415,6 +415,13 @@ describe("regras específicas", () => {
           [A],
         ),
       ).toMatch(/row-level security/);
+      // Nem o uso da aula por voz (só o agente grava, com a service_role).
+      expect(
+        await db.error(
+          "insert into ai_usage (user_id, school_id, feature, model, audio_seconds) values ($1, public.current_school_id(), 'call', 'm', 0)",
+          [A],
+        ),
+      ).toMatch(/row-level security/);
       expect((await db.query("delete from ai_usage returning 1")).length).toBe(0);
       expect((await db.query("update ai_usage set output_tokens = 0 returning 1")).length).toBe(0);
     });
