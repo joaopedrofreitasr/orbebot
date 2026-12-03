@@ -3,6 +3,14 @@ import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { getSupabasePublicEnv } from "./env";
 
+/** Falta configuração do ambiente (variável não preenchida). */
+export class ConfigError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ConfigError";
+  }
+}
+
 /**
  * Cliente com a service role: ignora a RLS. Use SÓ no servidor e só para o
  * que o aluno não pode fazer sozinho (gravar aulas verificadas e uso de IA).

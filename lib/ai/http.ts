@@ -38,3 +38,26 @@ const MESSAGE: Record<ApiErrorCode, string> = {
 export function apiError(code: ApiErrorCode): NextResponse {
   return NextResponse.json({ error: { code, message: MESSAGE[code] } }, { status: STATUS[code] });
 }
+
+/**
+ * Envolve uma rota: falta de configuração vira "not_configured"; qualquer
+ * outro erro inesperado vira mensagem amigável (e só o tipo vai para o log).
+ */
+export function withApiErrors<A extends unknown[]>(
+  handler: (...args: A) => Promise<NextResponse>,
+): (...args: A) => Promise<NextResponse> {
+  return async (...args) => {
+    try {
+      return await handler(...args);
+    } catch (err) {
+      if (
+        err instanceof Error &&
+        (err.name === "ConfigError" || err.message.startsWith("Supabase não configurado"))
+      ) {
+        return apiError("not_configured");
+      }
+      console.error("api/orbe: erro inesperado", err instanceof Error ? err.name : typeof err);
+      return apiError("failed");
+    }
+  };
+}

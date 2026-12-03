@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { AiError, callClaude, usageOf } from "@/lib/ai/client";
 import { checkDailyLimit } from "@/lib/ai/daily-usage";
-import { apiError } from "@/lib/ai/http";
+import { apiError, withApiErrors } from "@/lib/ai/http";
 import { modelFor } from "@/lib/ai/models";
 import { ASK_SYSTEM } from "@/lib/ai/personas";
 import { askInputSchema } from "@/lib/ai/schemas";
@@ -17,7 +17,7 @@ const profileRow = z.object({ school_id: z.uuid() });
  * POST /api/orbe/ask { topic, context?, question }
  * Pergunta do aluno durante a aula. Resposta curta, para ler e ouvir.
  */
-export async function POST(request: NextRequest) {
+export const POST = withApiErrors(async (request: NextRequest) => {
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getClaims();
   const userId = auth?.claims?.sub;
@@ -67,4 +67,4 @@ export async function POST(request: NextRequest) {
     if (err instanceof AiError) return apiError(err.code === "truncated" ? "failed" : err.code);
     throw err;
   }
-}
+});

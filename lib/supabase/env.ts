@@ -25,3 +25,15 @@ export function getSupabasePublicEnv(): SupabasePublicEnv {
     anonKey: parsed.data.NEXT_PUBLIC_SUPABASE_ANON_KEY,
   };
 }
+
+/** Nomes das variáveis públicas do Supabase que faltam (para a mensagem de configuração). */
+export function missingSupabasePublicEnv(): string[] {
+  const missing: string[] = [];
+  if (!z.url().safeParse(process.env.NEXT_PUBLIC_SUPABASE_URL).success) {
+    missing.push("NEXT_PUBLIC_SUPABASE_URL");
+  }
+  if (!z.string().min(20).safeParse(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY).success) {
+    missing.push("NEXT_PUBLIC_SUPABASE_ANON_KEY");
+  }
+  return missing;
+}

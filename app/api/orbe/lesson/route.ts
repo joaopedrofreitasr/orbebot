@@ -3,7 +3,7 @@ import { z } from "zod";
 import { parseLessonScript } from "@/components/whiteboard/schema";
 import { callClaude } from "@/lib/ai/client";
 import { checkDailyLimit } from "@/lib/ai/daily-usage";
-import { apiError } from "@/lib/ai/http";
+import { apiError, withApiErrors } from "@/lib/ai/http";
 import { generateLesson, lessonRequestHash, type Grade } from "@/lib/ai/lesson";
 import { downgrade, modelFor } from "@/lib/ai/models";
 import { lessonInputSchema } from "@/lib/ai/schemas";
@@ -24,7 +24,7 @@ const cachedRow = z.object({ id: z.uuid(), script: z.unknown() });
  * POST /api/orbe/lesson { topic, grade? }
  * Devolve uma aula do cache do aluno ou gera, valida, confere e guarda uma nova.
  */
-export async function POST(request: NextRequest) {
+export const POST = withApiErrors(async (request: NextRequest) => {
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getClaims();
   const userId = auth?.claims?.sub;
@@ -113,4 +113,4 @@ export async function POST(request: NextRequest) {
     cached: false,
     degraded,
   });
-}
+});
