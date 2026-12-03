@@ -1,0 +1,282 @@
+/*
+ * Estilos da lousa (portados de docs/design-reference/whiteboard-prototype.html).
+ * Cores: giz = --text, destaque âmbar = --warning, anotações em verde-menta.
+ * As durações vêm do JS (já divididas pela velocidade) via style inline.
+ */
+
+.wb {
+  --wb-chalk: var(--text);
+  --wb-amber: var(--warning);
+  --wb-coral: var(--danger);
+  --wb-mint: #7bdcb5;
+}
+
+.wb-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 26px;
+  margin: 0 0 16px;
+  min-height: 1em;
+}
+
+.wb-eq {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 0.16em;
+  font-size: clamp(26px, 4vw, 42px);
+  color: var(--wb-chalk);
+}
+
+.wb-eq .katex {
+  font-size: 1em;
+}
+
+.wb-line.wb-emph .wb-eq {
+  color: var(--wb-amber);
+  border: 2px solid var(--wb-amber);
+  border-radius: 14px;
+  padding: 0.08em 0.4em;
+  background: color-mix(in srgb, var(--wb-amber) 6%, transparent);
+}
+
+/* Escrita: revelação da esquerda para a direita + caneta. */
+.wb-reveal {
+  animation: wb-reveal var(--wb-dur, 1s) linear both;
+}
+
+@keyframes wb-reveal {
+  from {
+    clip-path: inset(-24px 100% -24px -16px);
+  }
+  to {
+    clip-path: inset(-24px 0 -24px -16px);
+  }
+}
+
+.wb-pen {
+  position: absolute;
+  top: 62%;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle, #fff7d8 0, var(--wb-amber) 45%, transparent 72%);
+  box-shadow: 0 0 18px 4px color-mix(in srgb, var(--wb-amber) 47%, transparent);
+  z-index: 3;
+}
+
+.wb-pen-line {
+  animation: wb-pen-line var(--wb-dur, 1s) linear both;
+}
+
+@keyframes wb-pen-line {
+  from {
+    left: 0;
+    opacity: 1;
+  }
+  97% {
+    opacity: 1;
+  }
+  to {
+    left: 100%;
+    opacity: 0;
+  }
+}
+
+/* Termos marcados: destaque (fundo) e risco (linha coral). */
+.wb-piece {
+  position: relative;
+  display: block;
+  padding: 0 0.04em;
+}
+
+.wb-mark {
+  transition:
+    color 0.3s,
+    opacity 0.4s;
+}
+
+.wb-mark::before,
+.wb-mark::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+
+.wb-mark::before {
+  inset: -6px -8px;
+  border-radius: 10px;
+  background: var(--hl, var(--wb-amber));
+  opacity: 0.22;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.45s ease;
+}
+
+.wb-mark::after {
+  left: -4px;
+  right: -4px;
+  top: 54%;
+  height: 4px;
+  border-radius: 3px;
+  background: var(--wb-coral);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.5s ease;
+}
+
+.wb-mark.wb-hl {
+  color: var(--hl);
+}
+
+.wb-mark.wb-hl::before {
+  transform: scaleX(1);
+}
+
+.wb-mark.wb-struck {
+  opacity: 0.5;
+}
+
+.wb-mark.wb-struck::after {
+  transform: scaleX(1);
+}
+
+.wb-hl-amber {
+  --hl: var(--wb-amber);
+}
+
+.wb-hl-coral {
+  --hl: var(--wb-coral);
+}
+
+.wb-hl-mint {
+  --hl: var(--wb-mint);
+}
+
+/* Anotações manuscritas. */
+.wb-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.wb-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-caveat), cursive;
+  font-weight: 700;
+  font-size: clamp(22px, 2.6vw, 30px);
+  color: var(--wb-mint);
+}
+
+.wb-note svg {
+  flex: none;
+  width: 30px;
+  height: 24px;
+}
+
+.wb-note.wb-anim {
+  animation: wb-note var(--wb-dur, 0.7s) ease both;
+}
+
+@keyframes wb-note {
+  from {
+    clip-path: inset(-6px 100% -6px 0);
+  }
+  to {
+    clip-path: inset(-6px -16px -6px 0);
+  }
+}
+
+/* Gráfico e triângulo. */
+.wb-block {
+  margin: 0 0 14px;
+}
+
+.wb-block svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.wb-block text {
+  font-family: var(--font-caveat), cursive;
+  font-weight: 700;
+  font-size: 24px;
+  fill: var(--wb-chalk);
+}
+
+.wb-block text.wb-tick {
+  font-family: var(--font-inter), sans-serif;
+  font-size: 11px;
+  font-weight: 400;
+  fill: var(--muted);
+}
+
+.wb-draw {
+  stroke-dasharray: 1;
+  animation: wb-draw var(--wb-dur, 1s) ease both;
+  animation-delay: var(--wb-delay, 0s);
+}
+
+@keyframes wb-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.wb-fade-in {
+  animation: wb-fade-in var(--wb-dur, 0.4s) ease both;
+  animation-delay: var(--wb-delay, 0s);
+}
+
+@keyframes wb-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.wb-label {
+  transition: fill 0.3s;
+}
+
+.wb-label-changed {
+  fill: var(--wb-mint) !important;
+}
+
+/* "clear": a lousa some antes de esvaziar. */
+.wb-fading {
+  opacity: 0;
+  transition: opacity var(--wb-dur, 0.45s) ease;
+}
+
+/* Ao pular de passo, o estado aparece pronto (sem transições). */
+.wb-instant *,
+.wb-instant *::before,
+.wb-instant *::after {
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wb *,
+  .wb *::before,
+  .wb *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .wb-pen {
+    display: none;
+  }
+}
