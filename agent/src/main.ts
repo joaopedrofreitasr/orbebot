@@ -13,6 +13,7 @@ import { BOARD_RPC_TIMEOUT_MS, CALL_BOARD_RPC, createBoardTool } from "./board.j
 import { AGENT_NAME, loadConfig, parseCallMetadata } from "./config.js";
 import { callInstructions, GREETING_INSTRUCTIONS, TIME_UP_INSTRUCTIONS } from "./persona.js";
 import { buildUsageRow, insertUsage } from "./usage.js";
+import { ATTR_VOICE_LAB, speechTotals, ttsModelFor } from "./voices.js";
 
 export default defineAgent({
   entry: async (ctx: JobContext) => {
@@ -29,17 +30,26 @@ export default defineAgent({
       return;
     }
 
+    // Voz: a padrão, ou a escolhida no laboratório de voz (só no link de teste).
+    const tts = new inference.TTS({
+      model: ttsModelFor(meta.voice, config.ORBE_TTS),
+      language: "pt-BR",
+      fallback: config.ORBE_TTS_FALLBACK,
+    });
+    let fallbackVoice: string | null = null;
+    tts.on("fallback_activated", (ev) => {
+      fallbackVoice = `${ev.provider}/${ev.model}`.slice(0, 120);
+      logger.warn(`voz reserva ativada (${ev.cause}): ${fallbackVoice}`);
+    });
+    let turns = 0;
+
     const session = new voice.AgentSession({
       // Uma explicação pode ter vários trechos na lousa (e uma correção).
       maxToolSteps: 6,
       stt: new inference.STT({ model: config.ORBE_STT, language: "pt-BR" }),
       // Sem temperature: os modelos Claude 5.x recusam (HTTP 400) parâmetros de amostragem.
       llm: new anthropic.LLM({ model: config.AI_MODEL_FAST, maxTokens: 600 }),
-      tts: new inference.TTS({
-        model: config.ORBE_TTS,
-        language: "pt-BR",
-        fallback: config.ORBE_TTS_FALLBACK,
-      }),
+      tts,
     });
 
     // Diagnóstico: só o tipo e a mensagem do erro, nunca o que foi dito.
@@ -53,9 +63,43 @@ export default defineAgent({
     });
     session.on(voice.AgentSessionEventTypes.AgentStateChanged, (ev) => {
       logger.info(`estado do Orbe: ${ev.oldState} -> ${ev.newState}`);
+      if (ev.newState === "speaking") turns += 1;
     });
 
     const startedAt = Date.now();
+    const callSeconds = () => Math.round((Date.now() - startedAt) / 1000);
+
+    // Quanto o Orbe falou (para comparar vozes e o tamanho das falas). Só números.
+    const logSpeech = () => {
+      const speech = speechTotals(session.usage.modelUsage);
+      logger.info(
+        `fala do Orbe: ${speech.chars} caracteres, ${speech.seconds}s de voz em ${callSeconds()}s de aula, ${turns} falas`,
+      );
+    };
+    ctx.addShutdownCallback(async () => logSpeech());
+
+    // Laboratório de voz: publica os números na sala para o painel de teste.
+    if (meta.voice) {
+      const voiceId = meta.voice;
+      const lab = setInterval(() => {
+        const me = ctx.room.localParticipant;
+        if (!me) return;
+        const speech = speechTotals(session.usage.modelUsage);
+        void me
+          .setAttributes({
+            [ATTR_VOICE_LAB]: JSON.stringify({
+              voice: voiceId,
+              fallback: fallbackVoice,
+              ttsChars: speech.chars,
+              ttsSeconds: speech.seconds,
+              callSeconds: callSeconds(),
+              turns,
+            }),
+          })
+          .catch(() => undefined);
+      }, 4_000);
+      ctx.addShutdownCallback(async () => clearInterval(lab));
+    }
     let usageSaved = false;
     const saveUsage = async () => {
       if (usageSaved) return;

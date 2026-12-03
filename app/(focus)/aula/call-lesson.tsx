@@ -10,6 +10,7 @@ import { Pill } from "@/components/ui/pill";
 import { PrimaryButton } from "@/components/ui/primary-button";
 import { Board } from "@/components/whiteboard/board";
 import { useReducedMotion } from "@/components/whiteboard/player-controls";
+import { VOICE_IDS, type VoiceId, type VoiceLabStats } from "@/lib/call/voice-lab";
 import { messages } from "@/lib/i18n/pt-BR";
 import { cn } from "@/lib/utils";
 import { LessonHeader } from "./live-lesson";
@@ -19,7 +20,13 @@ const t = messages.call;
 type CallBoard = ReturnType<typeof useCallBoard>;
 
 /** Aula por voz com o Orbe: conversa + lousa que ele escreve enquanto explica. */
-export function CallLesson({ onPreferText }: { onPreferText: () => void }) {
+export function CallLesson({
+  onPreferText,
+  voiceLab = false,
+}: {
+  onPreferText: () => void;
+  voiceLab?: boolean;
+}) {
   const reducedMotion = useReducedMotion();
   const board = useCallBoard({ reducedMotion });
   const call = useOrbeCall({ onBoardRequest: board.handleRequest, onStart: board.reset });
@@ -28,7 +35,7 @@ export function CallLesson({ onPreferText }: { onPreferText: () => void }) {
       {call.status.name === "live" ? (
         <LiveCall call={call} board={board} reducedMotion={reducedMotion} />
       ) : (
-        <Lobby call={call} onPreferText={onPreferText} />
+        <Lobby call={call} voiceLab={voiceLab} onPreferText={onPreferText} />
       )}
     </>
   );
@@ -36,12 +43,16 @@ export function CallLesson({ onPreferText }: { onPreferText: () => void }) {
 
 function Lobby({
   call,
+  voiceLab,
   onPreferText,
 }: {
   call: ReturnType<typeof useOrbeCall>;
+  voiceLab: boolean;
   onPreferText: () => void;
 }) {
   const { status } = call;
+  const [voice, setVoice] = useState<VoiceId>("atual");
+  const startCall = () => void call.start(voiceLab ? voice : undefined);
   return (
     <div className="flex min-h-dvh flex-col px-4 py-5 sm:px-6">
       <LessonHeader />
@@ -61,7 +72,7 @@ function Lobby({
                 </h1>
                 <p className="text-[15px] text-muted">{t.endedHint}</p>
               </div>
-              <PrimaryButton onClick={() => void call.start()}>
+              <PrimaryButton onClick={startCall}>
                 <PhoneCall className="size-4" aria-hidden="true" />
                 {t.again}
               </PrimaryButton>
@@ -83,7 +94,7 @@ function Lobby({
 
               {(status.name !== "error" || status.canRetry) && (
                 <PrimaryButton
-                  onClick={() => void call.start()}
+                  onClick={startCall}
                   disabled={status.name === "connecting"}
                   className="min-w-48"
                 >
@@ -103,6 +114,10 @@ function Lobby({
                 {status.name === "connecting" ? t.states.connecting : t.micNote}
               </p>
             </>
+          )}
+
+          {voiceLab && status.name !== "connecting" && (
+            <VoicePicker value={voice} onChange={setVoice} />
           )}
 
           <Pill onClick={onPreferText}>
@@ -176,6 +191,7 @@ function LiveCall({
               {lastOrbe?.text ?? t.boardEmpty}
             </span>
           </p>
+          {call.lab && <VoiceLabPanel stats={call.lab} />}
         </section>
 
         <aside className="flex flex-col gap-[18px] lg:order-1 lg:min-h-0 lg:w-[318px] lg:shrink-0">
@@ -331,4 +347,60 @@ function useElapsedSeconds(): number {
     return () => clearInterval(id);
   }, []);
   return elapsed;
+}
+
+/** Escolha da voz do Orbe (só no link de teste). */
+function VoicePicker({ value, onChange }: { value: VoiceId; onChange: (v: VoiceId) => void }) {
+  const lab = t.lab;
+  return (
+    <fieldset className="w-full rounded-card border border-border bg-panel px-4 py-3 text-left">
+      <legend className="px-1 text-sm font-semibold text-text">{lab.title}</legend>
+      <p className="mb-2 text-[13px] text-muted">{lab.hint}</p>
+      <label htmlFor="voz" className="sr-only">
+        {lab.voiceLabel}
+      </label>
+      <select
+        id="voz"
+        value={value}
+        onChange={(e) => {
+          const next = VOICE_IDS.find((v) => v === e.target.value);
+          if (next) onChange(next);
+        }}
+        className={cn(inputClass, "py-2")}
+      >
+        {VOICE_IDS.map((id) => (
+          <option key={id} value={id}>
+            {lab.voices[id]}
+          </option>
+        ))}
+      </select>
+    </fieldset>
+  );
+}
+
+/** Quanto o Orbe falou nesta aula (só no link de teste). */
+function VoiceLabPanel({ stats }: { stats: VoiceLabStats }) {
+  const lab = t.lab;
+  const share =
+    stats.callSeconds > 0 ? Math.round((stats.ttsSeconds / stats.callSeconds) * 100) : 0;
+  return (
+    <section
+      aria-label={lab.panelLabel}
+      className="flex flex-col gap-1 rounded-[14px] border border-dashed border-border-strong px-4 py-2 text-[13px] text-muted"
+    >
+      <p>
+        <b className="font-semibold text-text">{lab.voice}:</b> {lab.voices[stats.voice]}
+      </p>
+      {stats.fallback && (
+        <p role="status" className="text-text">
+          {lab.fallback(stats.fallback)}
+        </p>
+      )}
+      <p>
+        {lab.speech(stats.ttsSeconds, stats.callSeconds)} ({lab.share(share)}) ·{" "}
+        {lab.chars(stats.ttsChars)}
+        {stats.turns > 0 && <> · {lab.perTurn(Math.round(stats.ttsChars / stats.turns))}</>}
+      </p>
+    </section>
+  );
 }

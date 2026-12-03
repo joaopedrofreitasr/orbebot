@@ -140,7 +140,7 @@ export function describeBoardResult(raw: string): string {
     .safeParse(data);
   if (!parsed.success) return BOARD_UNAVAILABLE;
   if (parsed.data.ok) {
-    return "Pronto: está aparecendo na lousa. Agora explique em voz o que foi escrito, sem ler o LaTeX.";
+    return "Pronto: está aparecendo na lousa. Comente em uma ou duas frases curtas, apontando o que apareceu, sem ler o que está escrito, e de preferência termine com uma pergunta ao aluno.";
   }
   const errors = parsed.data.errors.slice(0, 5).join("\n");
   return `A lousa recusou e nada apareceu. Corrija e chame a lousa de novo (uma vez); se não der, explique só por voz.\n${errors}`;

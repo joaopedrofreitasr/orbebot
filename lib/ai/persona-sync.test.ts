@@ -13,6 +13,11 @@ import { estimateCostUsd as agentCost } from "@/agent/src/pricing";
 import { ORBE_PERSONA } from "./personas";
 import { ACTION_TYPES } from "@/components/whiteboard/schema";
 import { CALL_BOARD_RPC } from "@/lib/call/board-contract";
+import { ATTR_VOICE_LAB, VOICE_IDS } from "@/lib/call/voice-lab";
+import {
+  ATTR_VOICE_LAB as AGENT_ATTR_VOICE_LAB,
+  VOICE_IDS as AGENT_VOICE_IDS,
+} from "@/agent/src/voices";
 import { estimateCostUsd } from "./pricing";
 
 // O agente de voz é publicado sozinho no LiveKit Cloud e guarda cópias destes dados.
@@ -37,5 +42,10 @@ describe("agente de voz em sincronia com o app", () => {
     expect(AGENT_FIGURE_FIELDS).toEqual(FIGURE_FIELDS);
     expect(AGENT_FIGURE_ELEMENTS).toEqual(FIGURE_ELEMENTS);
     expect(agentFigureGuide()).toBe(figureGuide());
+  });
+
+  it("conhece as mesmas vozes do laboratório de voz", () => {
+    expect(AGENT_VOICE_IDS).toEqual(VOICE_IDS);
+    expect(AGENT_ATTR_VOICE_LAB).toBe(ATTR_VOICE_LAB);
   });
 });

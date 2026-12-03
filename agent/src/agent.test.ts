@@ -138,3 +138,35 @@ describe("ferramenta lousa", () => {
     expect(callInstructions(1)).toContain('ferramenta "lousa"');
   });
 });
+
+describe("laboratório de voz", () => {
+  it("escolhe o modelo da voz e cai no padrão sem escolha", async () => {
+    const { ttsModelFor, VOICE_IDS } = await import("./voices");
+    expect(ttsModelFor(undefined, "padrao")).toBe("padrao");
+    expect(ttsModelFor("atual", "padrao")).toBe("padrao");
+    for (const id of VOICE_IDS.filter((v) => v !== "atual")) {
+      expect(ttsModelFor(id, "padrao")).toMatch(/^[a-z]+\/[\w.-]+(:\w+)?$/);
+    }
+  });
+
+  it("soma só a fala do Orbe (caracteres e segundos)", async () => {
+    const { speechTotals } = await import("./voices");
+    expect(
+      speechTotals([
+        { type: "tts_usage", charactersCount: 300, audioDurationMs: 20_000 },
+        { type: "tts_usage", charactersCount: 100, audioDurationMs: 6_550 },
+        { type: "stt_usage", audioDurationMs: 90_000 },
+        { type: "llm_usage" },
+      ]),
+    ).toEqual({ chars: 400, seconds: 26.6 });
+    expect(speechTotals([])).toEqual({ chars: 0, seconds: 0 });
+  });
+});
+
+describe("falas curtas", () => {
+  it("pede no máximo duas frases e para de repetir a lousa", () => {
+    const text = callInstructions(2);
+    expect(text).toContain("no máximo duas frases curtas");
+    expect(text).toContain("Nunca repita em voz o que já está escrito");
+  });
+});

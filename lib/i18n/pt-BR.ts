@@ -114,6 +114,26 @@ export const messages = {
     endedHint: "Quando quiser, é só começar outra.",
     again: "Começar outra aula",
     tryAgain: "Tentar de novo",
+    lab: {
+      title: "Teste de voz",
+      hint: "Só aparece no link de teste. Escolha a voz do Orbe para esta aula.",
+      voiceLabel: "Voz do Orbe",
+      voices: {
+        atual: "Atual: Google Gemini (Charon)",
+        "inworld-mini": "Inworld 1.5 Mini (Heitor) · a mais barata",
+        "inworld-2": "Inworld 2 (Heitor)",
+        xai: "xAI (Rex)",
+        cartesia: "Cartesia Sonic 3 · referência, a mais cara",
+      },
+      panelLabel: "Números do teste de voz",
+      voice: "Voz",
+      fallback: (name: string) => `Essa voz falhou; tocou a reserva (${name}).`,
+      speech: (seconds: number, total: number) =>
+        `O Orbe falou ${Math.round(seconds)} s de ${Math.round(total)} s de aula`,
+      share: (pct: number) => `${pct}% do tempo`,
+      chars: (n: number) => `${n.toLocaleString("pt-BR")} caracteres falados`,
+      perTurn: (n: number) => `≈ ${n} caracteres por fala`,
+    },
     errors: {
       network: "Sem conexão com o servidor. Confira sua internet e tente de novo.",
       failed: "Não conseguimos começar a aula agora. Tente de novo em instantes.",
