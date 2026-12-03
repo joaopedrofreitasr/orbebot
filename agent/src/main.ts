@@ -30,12 +30,24 @@ export default defineAgent({
 
     const session = new voice.AgentSession({
       stt: new inference.STT({ model: config.ORBE_STT, language: "pt-BR" }),
-      llm: new anthropic.LLM({ model: config.AI_MODEL_FAST, maxTokens: 600, temperature: 0.6 }),
+      // Sem temperature: os modelos Claude 5.x recusam (HTTP 400) parâmetros de amostragem.
+      llm: new anthropic.LLM({ model: config.AI_MODEL_FAST, maxTokens: 600 }),
       tts: new inference.TTS({
         model: config.ORBE_TTS,
         language: "pt-BR",
         fallback: config.ORBE_TTS_FALLBACK,
       }),
+    });
+
+    // Diagnóstico: só o tipo e a mensagem do erro, nunca o que foi dito.
+    session.on(voice.AgentSessionEventTypes.Error, (ev) => {
+      const e = ev.error;
+      const inner = "error" in e ? e.error : undefined;
+      const detail = inner instanceof Error ? inner.message.slice(0, 300) : "erro";
+      logger.error(`erro na call (${e.type}, recuperável: ${"recoverable" in e ? e.recoverable : "?"}): ${detail}`);
+    });
+    session.on(voice.AgentSessionEventTypes.AgentStateChanged, (ev) => {
+      logger.info(`estado do Orbe: ${ev.oldState} -> ${ev.newState}`);
     });
 
     const startedAt = Date.now();
