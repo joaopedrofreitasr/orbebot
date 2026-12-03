@@ -1,0 +1,22 @@
+# Teste manual da geração do roteiro da aula com a API de verdade (gasta centavos).
+# Mostra só códigos e números, nunca a chave nem o conteúdo.
+name: lesson-smoke
+
+on:
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      LESSON_SMOKE: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx vitest run tests/smoke/lesson-smoke.test.ts

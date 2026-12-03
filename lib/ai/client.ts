@@ -123,7 +123,11 @@ function toAiError(err: unknown): AiError {
     return new AiError("overloaded", "API indisponível.");
   if (err instanceof Anthropic.APIConnectionError)
     return new AiError("overloaded", "Sem conexão com a API.");
-  if (err instanceof Anthropic.APIError)
-    return new AiError("failed", `Erro da API (${err.status ?? "?"}).`);
+  if (err instanceof Anthropic.APIError) {
+    // A mensagem da API (sem a chave) ajuda a achar a causa nos testes de fumaça.
+    return Object.assign(new AiError("failed", `Erro da API (${err.status ?? "?"}).`), {
+      cause: err.message.slice(0, 300),
+    });
+  }
   return new AiError("failed", "Erro inesperado ao chamar a IA.");
 }
