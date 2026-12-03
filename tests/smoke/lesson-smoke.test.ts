@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { callClaude, AiError } from "@/lib/ai/client";
 import { generateLesson } from "@/lib/ai/lesson";
