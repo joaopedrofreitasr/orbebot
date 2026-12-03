@@ -1,0 +1,25 @@
+import { z } from "zod";
+
+/** Entradas das rotas /api/orbe/* (validadas no servidor). */
+
+const text = (min: number, max: number) =>
+  z
+    .string()
+    .transform((s) => s.replace(/\s+/g, " ").trim())
+    .pipe(z.string().min(min).max(max));
+
+export const lessonInputSchema = z.strictObject({
+  topic: text(3, 200),
+  grade: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
+});
+
+export const askInputSchema = z.strictObject({
+  /** Título da aula em andamento. */
+  topic: text(1, 200),
+  /** O que o Orbe acabou de dizer (passo atual). */
+  context: text(0, 400).optional(),
+  question: text(1, 300),
+});
+
+export type LessonInput = z.infer<typeof lessonInputSchema>;
+export type AskInput = z.infer<typeof askInputSchema>;

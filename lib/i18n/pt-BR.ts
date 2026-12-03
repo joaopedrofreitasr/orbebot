@@ -115,4 +115,19 @@ export const messages = {
     triangleAlt: (a: string, b: string, c: string) =>
       `Triângulo retângulo com catetos ${a} e ${b} e hipotenusa ${c}`,
   },
+  ai: {
+    errors: {
+      unauthorized: "Entre na sua conta para usar o Orbe.",
+      invalidInput: "Confira o que você escreveu e tente de novo.",
+      notConfigured: "A IA do Orbe ainda não está configurada neste ambiente.",
+      limitReached:
+        "Você usou todo o Orbe de hoje. Volte amanhã: suas aulas prontas continuam disponíveis.",
+      busy: "O Orbe está com muita gente agora. Espere um minuto e tente de novo.",
+      refused: "Não consigo ajudar com esse pedido. Que tal escolher um tema de matemática?",
+      lessonFailed:
+        "Não consegui montar uma aula confiável sobre esse tema agora. Tente escrever o tema de outro jeito.",
+      failed: "Algo deu errado do nosso lado. Tente de novo em instantes.",
+    },
+    degraded: "Você passou do limite de hoje: o Orbe vai usar um modelo mais simples até amanhã.",
+  },
 } as const;

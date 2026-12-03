@@ -40,7 +40,8 @@ export async function updateSession(request: NextRequest) {
   const signedIn = Boolean(data?.claims?.sub);
   const { pathname, search } = request.nextUrl;
 
-  if (!signedIn && !isPublicPath(pathname)) {
+  // Rotas de API respondem 401 em JSON elas mesmas (sem redirecionar para a tela de login).
+  if (!signedIn && !isPublicPath(pathname) && !pathname.startsWith("/api/")) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/login";
     loginUrl.search = "";
