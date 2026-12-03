@@ -129,6 +129,11 @@ describe("ferramenta lousa", () => {
     expect(result).toBe(BOARD_UNAVAILABLE);
   });
 
+  it("descreve ao Claude todas as ações da lousa", async () => {
+    const { ACTION_TYPES, DESCRIBED_ACTION_TYPES } = await import("./board");
+    expect([...DESCRIBED_ACTION_TYPES].sort()).toEqual([...ACTION_TYPES].sort());
+  });
+
   it("entra nas instruções da call", () => {
     expect(callInstructions(1)).toContain('ferramenta "lousa"');
   });

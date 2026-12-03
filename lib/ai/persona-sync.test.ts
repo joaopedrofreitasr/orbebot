@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   ACTION_TYPES as AGENT_ACTION_TYPES,
   CALL_BOARD_RPC as AGENT_BOARD_RPC,
-} from "@/agent/src/board";
+} from "@/agent/src/board-contract";
 import { ORBE_PERSONA as AGENT_PERSONA } from "@/agent/src/persona";
 import { estimateCostUsd as agentCost } from "@/agent/src/pricing";
 import { ORBE_PERSONA } from "./personas";

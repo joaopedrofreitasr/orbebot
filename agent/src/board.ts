@@ -11,7 +11,7 @@ import { z } from "zod";
  * lib/ai/persona-sync.test.ts). A validação fina fica no app; aqui o schema
  * só descreve as ações para o Claude.
  */
-export const CALL_BOARD_RPC = "orbe.lousa";
+export { ACTION_TYPES, CALL_BOARD_RPC } from "./board-contract.js";
 
 /** Tempo para o navegador conferir no servidor e responder. */
 export const BOARD_RPC_TIMEOUT_MS = 8_000;
@@ -74,7 +74,8 @@ const action = z.union([
   z.object({ type: z.literal("pause"), ms: z.number().int().optional() }),
 ]);
 
-export const ACTION_TYPES = action.options.map((o) => o.shape.type.value);
+/** Tipos descritos ao Claude (o teste confere com ACTION_TYPES). */
+export const DESCRIBED_ACTION_TYPES = action.options.map((o) => o.shape.type.value);
 
 export const boardToolParameters = z.object({
   actions: z.array(action).min(1).max(8).describe("De 1 a 8 ações, executadas em ordem."),
