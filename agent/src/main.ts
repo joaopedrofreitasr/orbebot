@@ -212,8 +212,10 @@ export default defineAgent({
       record: false,
     });
 
-    // O Orbe abre a aula, de um jeito diferente a cada vez. Um ruído não corta o cumprimento.
-    session.generateReply({ instructions: greetingInstructions(), allowInterruptions: false });
+    // O Orbe abre a aula, de um jeito diferente a cada vez. Um ruído não corta o
+    // cumprimento (precisa de 2+ palavras, ver turnHandling). Ele pode ser interrompido:
+    // sem isso, uma mensagem escrita durante o cumprimento dava erro e se perdia.
+    session.generateReply({ instructions: greetingInstructions() });
 
     // Tempo máximo da aula (protege o orçamento): despede-se e encerra.
     const timer = setTimeout(() => {

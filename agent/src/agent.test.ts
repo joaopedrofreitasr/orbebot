@@ -270,3 +270,46 @@ describe("plano da aula", () => {
     expect(callInstructions(2)).toContain('mande "plan"');
   });
 });
+
+describe("lousa tolerante a deslizes do modelo", () => {
+  it('tira {"type":"plan"} de actions e usa como plano (caso visto nos registros)', async () => {
+    const { normalizeBoardArgs } = await import("./board");
+    const r = normalizeBoardArgs({
+      actions: [
+        { type: "clear" },
+        { type: "title", text: "Equação do 2º grau" },
+        { type: "plan", current: 0 },
+        { type: "write", latex: "a x^2 + b x + c = 0", emphasis: true },
+      ],
+      plan: { steps: ["Forma geral", "Bhaskara"], current: 0 },
+      check: { variable: "x", solutions: [], values: [] },
+    });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.args?.actions.map((a) => a.type)).toEqual(["clear", "title", "write"]);
+    expect(r.plan).toEqual({ steps: ["Forma geral", "Bhaskara"], current: 0 });
+  });
+
+  it("aceita plano só dentro de actions, actions em texto e descarta tipo desconhecido", async () => {
+    const { normalizeBoardArgs } = await import("./board");
+    const r = normalizeBoardArgs({
+      actions: JSON.stringify([
+        { type: "plan", steps: ["A", "B"], current: 1 },
+        { type: "foo" },
+        { type: "clear" },
+      ]),
+    });
+    expect(r).toEqual({
+      ok: true,
+      args: { actions: [{ type: "clear" }] },
+      plan: { steps: ["A", "B"], current: 1 },
+      dropped: ["foo"],
+    });
+  });
+
+  it("recusa ação conhecida com campo errado, com motivo curto", async () => {
+    const { normalizeBoardArgs } = await import("./board");
+    const r = normalizeBoardArgs({ actions: [{ type: "write" }] });
+    expect(r).toEqual({ ok: false, error: 'ação 1 ("write") com campos errados ou faltando.' });
+  });
+});

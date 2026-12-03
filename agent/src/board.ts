@@ -197,6 +197,93 @@ export function mergeLessonPlan(
   return { steps, current };
 }
 
+type NormalizedArgs =
+  | { ok: true; args: BoardToolArgs | null; plan: LessonPlanUpdate | null; dropped: string[] }
+  | { ok: false; error: string };
+
+const KNOWN_TYPES = new Set<string>(DESCRIBED_ACTION_TYPES);
+const planUpdateSchema = boardToolParameters.shape.plan.unwrap();
+
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+/** "actions" às vezes chega como texto JSON: vira lista de novo. */
+function asArray(v: unknown): unknown[] {
+  if (Array.isArray(v)) return v;
+  if (typeof v === "string") {
+    try {
+      const parsed: unknown = JSON.parse(v);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
+
+/**
+ * Arruma deslizes comuns do modelo antes de validar, para um detalhe não
+ * derrubar a lousa inteira (visto nos registros: {"type":"plan"} dentro de
+ * "actions" fazia a lousa recusar tudo e o Orbe seguir só por voz):
+ * - "plan" dentro de "actions" vira o plano da aula;
+ * - ações de tipo desconhecido são descartadas (e o Orbe é avisado);
+ * - "actions" em texto JSON vira lista.
+ * Ação de tipo conhecido com campo errado continua sendo recusada, com motivo curto.
+ */
+export function normalizeBoardArgs(raw: unknown): NormalizedArgs {
+  if (!isRecord(raw)) return { ok: false, error: 'mande um objeto com "actions".' };
+  let plan: LessonPlanUpdate | null = null;
+  const planParsed = planUpdateSchema.safeParse(raw.plan);
+  if (planParsed.success) plan = planParsed.data;
+
+  const actions: unknown[] = [];
+  const dropped: string[] = [];
+  for (const item of asArray(raw.actions)) {
+    const type = isRecord(item) && typeof item.type === "string" ? item.type : "?";
+    if (type === "plan") {
+      const fromAction = planUpdateSchema.safeParse(item);
+      if (!plan && fromAction.success) plan = fromAction.data;
+      continue;
+    }
+    if (!KNOWN_TYPES.has(type)) {
+      dropped.push(type);
+      continue;
+    }
+    actions.push(item);
+  }
+
+  if (actions.length === 0) return { ok: true, args: null, plan, dropped };
+
+  const parsed = boardToolParameters.safeParse({
+    actions: actions.slice(0, 10),
+    check: raw.check ?? undefined,
+  });
+  if (parsed.success) return { ok: true, args: parsed.data, plan, dropped };
+
+  const problems = new Set<string>();
+  for (const issue of parsed.error.issues) {
+    if (issue.path[0] === "actions" && typeof issue.path[1] === "number") {
+      const n = issue.path[1];
+      const item = actions[n];
+      const type = isRecord(item) ? String(item.type) : "?";
+      problems.add(`ação ${n + 1} ("${type}") com campos errados ou faltando.`);
+    } else if (issue.path[0] === "check") {
+      problems.add('"check" fora do formato: mande variable, solutions e values.');
+    } else {
+      problems.add(issue.message);
+    }
+    if (problems.size >= 3) break;
+  }
+  return { ok: false, error: [...problems].join(" ") };
+}
+
+/** Lista curta dos tipos válidos, para o Orbe corrigir um pedido recusado. */
+const VALID_TYPES_HINT = `Tipos válidos de ação: ${DESCRIBED_ACTION_TYPES.join(", ")}. O plano da aula vai no campo "plan", fora de "actions".`;
+
+/** Esquema da ferramenta em JSON (a validação é feita em normalizeBoardArgs). */
+const BOARD_TOOL_SCHEMA = llm.toJsonSchema(boardToolParameters, false);
+
 /**
  * Cria a ferramenta. `send` entrega o pedido ao navegador do aluno (RPC);
  * `onPlan` recebe o plano da aula, quando vier junto.
@@ -208,11 +295,24 @@ export function createBoardTool(
   return llm.tool({
     description:
       "Escreve e desenha na lousa que o aluno está vendo: contas, passos, destaques, gráficos, figuras planas e sólidos 3D (cubo, prisma, pirâmide, cilindro, cone, esfera...). Use antes de explicar em voz. O app confere a matemática e recusa linhas ou rótulos errados.",
-    parameters: boardToolParameters,
-    execute: async ({ plan, ...board }: BoardToolArgs) => {
-      if (plan) onPlan?.(plan);
+    parameters: BOARD_TOOL_SCHEMA,
+    execute: async (raw: unknown) => {
+      const norm = normalizeBoardArgs(raw);
+      if (!norm.ok) {
+        return `A lousa recusou e nada apareceu: ${norm.error} ${VALID_TYPES_HINT} Corrija e chame a lousa de novo.`;
+      }
+      if (norm.plan) onPlan?.(norm.plan);
+      if (!norm.args) {
+        return norm.plan
+          ? "Plano da aula atualizado. Siga a explicação."
+          : `Nada para escrever. ${VALID_TYPES_HINT}`;
+      }
+      const note =
+        norm.dropped.length > 0
+          ? ` (Ignorei ações de tipo desconhecido: ${norm.dropped.slice(0, 3).join(", ")}. ${VALID_TYPES_HINT})`
+          : "";
       try {
-        return describeBoardResult(await send(JSON.stringify(board)));
+        return describeBoardResult(await send(JSON.stringify(norm.args))) + note;
       } catch {
         return BOARD_UNAVAILABLE;
       }
