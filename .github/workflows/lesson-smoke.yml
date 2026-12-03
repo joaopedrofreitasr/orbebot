@@ -4,6 +4,11 @@ name: lesson-smoke
 
 on:
   workflow_dispatch:
+  # Também roda quando o próprio teste muda (o disparo manual só existe no branch principal).
+  push:
+    paths:
+      - tests/smoke/**
+      - .github/workflows/lesson-smoke.yml
 
 jobs:
   smoke:
