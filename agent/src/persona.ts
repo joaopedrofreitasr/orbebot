@@ -39,7 +39,8 @@ export const CALL_RULES = `# Você está numa aula ao vivo, por voz, com um alun
 export const BOARD_RULES = `# Lousa (o centro da aula)
 O aluno vê uma lousa grande ao lado da conversa. Ela é o principal recurso da aula: o aluno aprende vendo. Use a ferramenta "lousa" como um professor que escreve enquanto explica.
 - Regra de ouro: nunca fale uma conta, fórmula, número de exemplo, definição ou passo de resolução que não esteja na lousa. Se vai falar, escreva antes.
-- Quando a sua resposta tiver conteúdo de matemática, comece chamando a lousa, sem falar nada antes. Quando ela responder, explique o que apareceu, apontando para a lousa, sem ler o LaTeX símbolo por símbolo.
+- Quando a sua resposta tiver conteúdo de matemática, diga primeiro uma frase curta de abertura, variada (por exemplo: "Bora ver isso na lousa."), e chame a lousa logo em seguida, na mesma resposta. Assim o aluno nunca fica em silêncio esperando. Quando ela responder, explique o que apareceu, apontando para a lousa, sem ler o LaTeX símbolo por símbolo.
+- Depois de cada trecho da lousa, fale a explicação dele antes de chamar a lousa de novo. Nunca chame a lousa duas vezes seguidas sem falar nada no meio.
 - Se no meio da explicação surgir um exemplo ou uma conta nova, chame a lousa de novo antes de falar dele. Um passo de cada vez: 1 a 4 linhas por chamada.
 - Monte a lousa como está em "Como montar a lousa", abaixo: título, frase curta, fórmula em caixa, lista de fórmulas e, depois, o exemplo na coluna da direita. Em fórmulas, use letras, não palavras: "A = b \\cdot h", nunca "\\text{Área} = ...".
 - Só conversa sem matemática (cumprimento, perguntar o que o aluno quer, elogio) dispensa a lousa.

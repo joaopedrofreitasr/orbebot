@@ -10,6 +10,7 @@ import {
 } from "@livekit/agents";
 import * as anthropic from "@livekit/agents-plugin-anthropic";
 import { BOARD_RPC_TIMEOUT_MS, CALL_BOARD_RPC, createBoardTool } from "./board.js";
+import { CALL_REQUEST_EXTRAS, callToolChoice, safeToolArgs } from "./claude-request.js";
 import { AGENT_NAME, loadConfig, parseCallMetadata } from "./config.js";
 import { callInstructions, greetingInstructions, TIME_UP_INSTRUCTIONS } from "./persona.js";
 import { isNoiseTranscript } from "./turns.js";
@@ -38,6 +39,31 @@ class OrbeAgent extends voice.Agent {
     }
   }
 }
+
+/**
+ * O Claude da call, com os ajustes de claude-request.ts: sem "pensamento" (a API
+ * recusava a volta da lousa), ferramentas sempre no pedido e histórico sempre válido.
+ */
+class OrbeLLM extends anthropic.LLM {
+  override chat(params: Parameters<anthropic.LLM["chat"]>[0]) {
+    const { toolChoice, extraKwargs, ...rest } = params;
+    return super.chat({
+      ...rest,
+      // O tool_choice vai pronto nos extras (o plugin não o sobrescreve sem toolChoice).
+      extraKwargs: { ...extraKwargs, ...CALL_REQUEST_EXTRAS, tool_choice: callToolChoice(toolChoice) },
+    });
+  }
+
+  protected override _buildAnthropicContext(chatCtx: Parameters<anthropic.LLM["chat"]>[0]["chatCtx"]) {
+    for (const item of chatCtx.items) {
+      if (item.type === "function_call") item.args = safeToolArgs(item.args);
+    }
+    return super._buildAnthropicContext(chatCtx);
+  }
+}
+
+/** Dito quando o Claude falha, para o aluno nunca ficar no vácuo. */
+const RECOVERY_LINE = "Opa, me enrolei aqui por um instante. Pode repetir o seu pedido, por favor?";
 
 export default defineAgent({
   entry: async (ctx: JobContext) => {
@@ -81,14 +107,32 @@ export default defineAgent({
       turnHandling: { interruption: { minWords: 2 } },
       stt: new inference.STT({ model: config.ORBE_STT, language: "pt-BR" }),
       // Sem temperature: os modelos Claude 5.x recusam (HTTP 400) parâmetros de amostragem.
-      // 1200 tokens: um pedido grande à lousa (figura + contas) não pode ser cortado no meio.
-      llm: new anthropic.LLM({ model: config.AI_MODEL_FAST, maxTokens: 1200 }),
+      // 2000 tokens: um pedido grande à lousa (figura + contas) não pode ser cortado no meio.
+      // parallelToolCalls indefinido: o tool_choice é montado em OrbeLLM.
+      llm: new OrbeLLM({
+        model: config.AI_MODEL_FAST,
+        maxTokens: 2000,
+        parallelToolCalls: undefined,
+      }),
       tts,
     });
+
+    // Se o Claude falhar, o Orbe avisa em voz (no máximo a cada 15 s) em vez de ficar mudo.
+    let lastRecoveryAt = 0;
+    const sayRecovery = () => {
+      if (Date.now() - lastRecoveryAt < 15_000) return;
+      lastRecoveryAt = Date.now();
+      try {
+        session.say(RECOVERY_LINE, { allowInterruptions: true, addToChatCtx: false });
+      } catch {
+        // Sessão encerrando: nada a dizer.
+      }
+    };
 
     // Diagnóstico: só o tipo e a mensagem do erro, nunca o que foi dito.
     session.on(voice.AgentSessionEventTypes.Error, (ev) => {
       const e = ev.error;
+      if (e.type === "llm_error") sayRecovery();
       const inner = "error" in e ? e.error : undefined;
       const detail = inner instanceof Error ? inner.message.slice(0, 300) : "erro";
       lastIssue = `erro (${e.type}): ${detail}`.slice(0, 120);

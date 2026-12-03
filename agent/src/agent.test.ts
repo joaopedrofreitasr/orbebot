@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { loadConfig, parseCallMetadata } from "./config";
 import { callInstructions, ORBE_PERSONA } from "./persona";
 import { buildUsageRow } from "./usage";
+import { CALL_REQUEST_EXTRAS, callToolChoice, safeToolArgs } from "./claude-request";
 
 const SCHOOL = "7b0a7f9e-3c1d-4e8a-9b2f-1a2b3c4d5e6f";
 
@@ -231,5 +232,30 @@ describe("fala mais devagar", () => {
   it("a ferramenta da lousa conhece as ações do layout do design", async () => {
     const { DESCRIBED_ACTION_TYPES } = await import("./board");
     expect(DESCRIBED_ACTION_TYPES).toEqual(expect.arrayContaining(["title", "text", "example"]));
+  });
+});
+
+describe("pedido ao Claude na call (Orbe mudo)", () => {
+  it("desliga o pensamento do modelo (a API recusava a volta da lousa)", () => {
+    expect(CALL_REQUEST_EXTRAS).toEqual({ thinking: { type: "disabled" } });
+  });
+
+  it("mantém as ferramentas com tool_choice none e uma lousa por vez", () => {
+    expect(callToolChoice("none")).toEqual({ type: "none" });
+    expect(callToolChoice(undefined)).toEqual({ type: "auto", disable_parallel_tool_use: true });
+    expect(callToolChoice("auto")).toEqual({ type: "auto", disable_parallel_tool_use: true });
+  });
+
+  it("troca argumentos cortados da lousa por {}", () => {
+    expect(safeToolArgs('{"actions":[')).toBe("{}");
+    expect(safeToolArgs("")).toBe("{}");
+    expect(safeToolArgs("[1]")).toBe("{}");
+    expect(safeToolArgs('{"actions":[]}')).toBe('{"actions":[]}');
+  });
+
+  it("o Orbe fala antes de chamar a lousa", () => {
+    const prompt = callInstructions(1);
+    expect(prompt).toContain("frase curta de abertura");
+    expect(prompt).not.toContain("sem falar nada antes");
   });
 });
