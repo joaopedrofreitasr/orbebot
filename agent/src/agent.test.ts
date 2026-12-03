@@ -163,11 +163,13 @@ describe("laboratório de voz", () => {
   });
 });
 
-describe("falas curtas", () => {
-  it("pede no máximo duas frases e para de repetir a lousa", () => {
+describe("professor que explica", () => {
+  it("explica por completo e não oferece opções de formato", () => {
     const text = callInstructions(2);
-    expect(text).toContain("no máximo duas frases curtas");
-    expect(text).toContain("Nunca repita em voz o que já está escrito");
+    expect(text).toContain("com calma e por completo");
+    expect(text).toContain("Nunca ofereça opções de formato");
+    expect(text).toContain("Só dê a resposta direta, sem explicação, se o aluno pedir");
+    expect(text).not.toContain("no máximo duas frases");
   });
 });
 
@@ -203,7 +205,7 @@ describe("filtro de ruído", () => {
 describe("explicação direta", () => {
   it("ensina sem perguntas na explicação e usa perguntas só nos exemplos", () => {
     const text = callInstructions(1);
-    expect(text).toContain("ensine direto, sem fazer perguntas ao aluno");
+    expect(text).toContain("ensine sem fazer perguntas ao aluno no meio do raciocínio");
     expect(text).toContain("Nos exemplos e exercícios, aí sim, use o método socrático");
     expect(text).not.toContain("Termine quase sempre com uma pergunta");
   });
