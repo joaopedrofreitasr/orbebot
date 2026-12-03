@@ -50,7 +50,7 @@ Ela adiciona a função `call` e a coluna `audio_seconds` em `ai_usage`.
 |---|---|---|
 | `AI_MODEL_FAST` | `claude-haiku-5-5` | Modelo do Claude na conversa |
 | `ORBE_TTS` | `google/gemini-3.8-flash-lite-tts:Charon` | Voz do Orbe (`provedor/modelo:voz`) |
-| `ORBE_TTS_FALLBACK` | `cartesia/sonic-3` | Voz reserva |
+| `ORBE_TTS_FALLBACK` | `inworld/inworld-tts-1.5-mini:Heitor,inworld/inworld-tts-2:Heitor` | Vozes reserva, em ordem (separadas por vírgula) |
 | `ORBE_STT` | `deepgram/nova-3` | Transcrição da fala do aluno |
 | `ORBE_CALL_MAX_MINUTES` | `20` | Tempo máximo de uma aula |
 

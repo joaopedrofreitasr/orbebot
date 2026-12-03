@@ -11,9 +11,23 @@ import {
 import * as anthropic from "@livekit/agents-plugin-anthropic";
 import { BOARD_RPC_TIMEOUT_MS, CALL_BOARD_RPC, createBoardTool } from "./board.js";
 import { AGENT_NAME, loadConfig, parseCallMetadata } from "./config.js";
-import { callInstructions, GREETING_INSTRUCTIONS, TIME_UP_INSTRUCTIONS } from "./persona.js";
+import { callInstructions, greetingInstructions, TIME_UP_INSTRUCTIONS } from "./persona.js";
+import { isNoiseTranscript } from "./turns.js";
 import { buildUsageRow, insertUsage } from "./usage.js";
 import { ATTR_VOICE_LAB, speechTotals, ttsModelFor } from "./voices.js";
+
+/** O Orbe: ignora "falas" que são só ruído (não responde "não entendi" a um som). */
+class OrbeAgent extends voice.Agent {
+  override async onUserTurnCompleted(
+    _chatCtx: Parameters<voice.Agent["onUserTurnCompleted"]>[0],
+    newMessage: Parameters<voice.Agent["onUserTurnCompleted"]>[1],
+  ): Promise<void> {
+    if (isNoiseTranscript(newMessage.textContent)) {
+      log().info("fala ignorada: parecia ruído");
+      throw new voice.StopResponse();
+    }
+  }
+}
 
 export default defineAgent({
   entry: async (ctx: JobContext) => {
@@ -34,7 +48,9 @@ export default defineAgent({
     const tts = new inference.TTS({
       model: ttsModelFor(meta.voice, config.ORBE_TTS),
       language: "pt-BR",
-      fallback: config.ORBE_TTS_FALLBACK,
+      fallback: config.ORBE_TTS_FALLBACK.split(",")
+        .map((m) => m.trim())
+        .filter(Boolean),
     });
     let fallbackVoice: string | null = null;
     tts.on("fallback_activated", (ev) => {
@@ -127,7 +143,7 @@ export default defineAgent({
     ctx.addShutdownCallback(saveUsage);
 
     await session.start({
-      agent: new voice.Agent({
+      agent: new OrbeAgent({
         instructions: callInstructions(meta.grade),
         tools: {
           // Lousa: o pedido vai para o navegador do aluno, que confere no servidor e desenha.
@@ -148,7 +164,8 @@ export default defineAgent({
       record: false,
     });
 
-    session.generateReply({ instructions: GREETING_INSTRUCTIONS });
+    // O Orbe abre a aula, de um jeito diferente a cada vez. Um ruído não corta o cumprimento.
+    session.generateReply({ instructions: greetingInstructions(), allowInterruptions: false });
 
     // Tempo máximo da aula (protege o orçamento): despede-se e encerra.
     const timer = setTimeout(() => {

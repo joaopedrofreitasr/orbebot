@@ -170,3 +170,41 @@ describe("falas curtas", () => {
     expect(text).toContain("Nunca repita em voz o que já está escrito");
   });
 });
+
+describe("cumprimento", () => {
+  it("varia o jeito de abrir a aula e respeita a hora do Brasil", async () => {
+    const { greetingInstructions, GREETING_STYLES } = await import("./persona");
+    // 15h UTC = 12h em São Paulo (tarde); 01h UTC = 22h (noite).
+    const tarde = new Date("2026-12-03T15:00:00Z");
+    const all = new Set(
+      GREETING_STYLES.map((_, i) =>
+        greetingInstructions(tarde, () => (i + 0.5) / GREETING_STYLES.length),
+      ),
+    );
+    expect(all.size).toBe(GREETING_STYLES.length);
+    expect(greetingInstructions(tarde, () => 0)).toContain("é tarde");
+    expect(greetingInstructions(new Date("2026-12-04T01:00:00Z"), () => 0)).toContain("é noite");
+    expect(greetingInstructions(tarde, () => 0.99)).toContain("Não use frases prontas");
+  });
+});
+
+describe("filtro de ruído", () => {
+  it("ignora sons soltos e responde a falas de verdade", async () => {
+    const { isNoiseTranscript } = await import("./turns");
+    for (const t of ["", "  ", "hum", "Hmm...", "ah", "é", "a", "eh, hum", undefined]) {
+      expect(isNoiseTranscript(t)).toBe(true);
+    }
+    for (const t of ["oi", "sim", "não", "2", "me ensina pirâmide", "x ao quadrado"]) {
+      expect(isNoiseTranscript(t)).toBe(false);
+    }
+  });
+});
+
+describe("explicação direta", () => {
+  it("ensina sem perguntas na explicação e usa perguntas só nos exemplos", () => {
+    const text = callInstructions(1);
+    expect(text).toContain("ensine direto, sem fazer perguntas ao aluno");
+    expect(text).toContain("Nos exemplos e exercícios, aí sim, use o método socrático");
+    expect(text).not.toContain("Termine quase sempre com uma pergunta");
+  });
+});

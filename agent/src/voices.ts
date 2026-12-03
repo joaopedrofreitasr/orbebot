@@ -4,7 +4,7 @@
  * lib/ai/persona-sync.test.ts). Sem dependências: o app importa este arquivo
  * no teste.
  */
-export const VOICE_IDS = ["atual", "inworld-mini", "inworld-2", "xai", "cartesia"] as const;
+export const VOICE_IDS = ["atual", "inworld-mini", "inworld-2", "xai"] as const;
 export type VoiceId = (typeof VOICE_IDS)[number];
 
 export const ATTR_VOICE_LAB = "orbe.lab";
@@ -15,8 +15,6 @@ const VOICE_MODELS: Record<Exclude<VoiceId, "atual">, string> = {
   "inworld-mini": "inworld/inworld-tts-1.5-mini:Heitor",
   "inworld-2": "inworld/inworld-tts-2:Heitor",
   xai: "xai/tts-1:Rex",
-  // Referência de qualidade (a mesma da voz reserva).
-  cartesia: "cartesia/sonic-3",
 };
 
 /** Modelo de voz da aula: o padrão do ambiente, ou o escolhido no teste. */

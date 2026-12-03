@@ -123,7 +123,6 @@ export const messages = {
         "inworld-mini": "Inworld 1.5 Mini (Heitor) · a mais barata",
         "inworld-2": "Inworld 2 (Heitor)",
         xai: "xAI (Rex)",
-        cartesia: "Cartesia Sonic 3 · referência, a mais cara",
       },
       panelLabel: "Números do teste de voz",
       voice: "Voz",

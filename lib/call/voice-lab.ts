@@ -6,7 +6,7 @@ import { z } from "zod";
  * agente (agent/src/voices.ts); aqui só os IDs (conferidos por
  * lib/ai/persona-sync.test.ts).
  */
-export const VOICE_IDS = ["atual", "inworld-mini", "inworld-2", "xai", "cartesia"] as const;
+export const VOICE_IDS = ["atual", "inworld-mini", "inworld-2", "xai"] as const;
 export type VoiceId = (typeof VOICE_IDS)[number];
 
 /** Atributo que o agente publica na sala durante o teste. */

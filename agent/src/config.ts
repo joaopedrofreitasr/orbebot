@@ -15,8 +15,12 @@ const envSchema = z.object({
   ORBE_STT: z.string().min(3).default("deepgram/nova-3"),
   // Texto → voz. Formato "provedor/modelo:voz" do LiveKit Inference.
   ORBE_TTS: z.string().min(3).default("google/gemini-3.8-flash-lite-tts:Charon"),
-  // Voz reserva, se a principal falhar.
-  ORBE_TTS_FALLBACK: z.string().min(3).default("cartesia/sonic-3"),
+  // Vozes reserva, se a principal falhar (separadas por vírgula, em ordem).
+  // A Cartesia sem voz escolhida ficou muda nos testes; a Inworld (Heitor) respondeu.
+  ORBE_TTS_FALLBACK: z
+    .string()
+    .min(3)
+    .default("inworld/inworld-tts-1.5-mini:Heitor,inworld/inworld-tts-2:Heitor"),
   ORBE_CALL_MAX_MINUTES: z.coerce.number().int().min(1).max(120).default(20),
   // Para gravar o uso em ai_usage. Sem eles, o agente funciona mas avisa no log.
   SUPABASE_URL: z.url().optional(),
