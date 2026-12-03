@@ -1,6 +1,6 @@
 "use client";
 
-import { RotateCcw } from "lucide-react";
+import { PhoneCall, RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { inputClass } from "@/components/forms/field";
@@ -9,11 +9,13 @@ import { Pill } from "@/components/ui/pill";
 import { PrimaryButton } from "@/components/ui/primary-button";
 import { lessonScriptSchema, type LessonScript } from "@/components/whiteboard/schema";
 import { messages } from "@/lib/i18n/pt-BR";
+import { CallLesson } from "./call-lesson";
 import { LiveLesson, LessonHeader } from "./live-lesson";
 
 const t = messages.lesson;
 
 type Phase =
+  | { name: "call" }
   | { name: "form" }
   | { name: "loading"; topic: string }
   | { name: "error"; topic: string; message: string }
@@ -59,7 +61,8 @@ async function requestLesson(topic: string): Promise<Phase> {
 
 export function AulaClient({ initialTopic }: { initialTopic: string | null }) {
   const [phase, setPhase] = useState<Phase>(() =>
-    initialTopic ? { name: "loading", topic: initialTopic } : { name: "form" },
+    // Padrão: aula por voz. Com ?tema= (ou "prefiro digitar"), a aula por texto.
+    initialTopic ? { name: "loading", topic: initialTopic } : { name: "call" },
   );
   const started = useRef(false);
 
@@ -73,6 +76,10 @@ export function AulaClient({ initialTopic }: { initialTopic: string | null }) {
   function start(topic: string) {
     setPhase({ name: "loading", topic });
     void requestLesson(topic).then(setPhase);
+  }
+
+  if (phase.name === "call") {
+    return <CallLesson onPreferText={() => setPhase({ name: "form" })} />;
   }
 
   if (phase.name === "lesson") {
@@ -90,7 +97,15 @@ export function AulaClient({ initialTopic }: { initialTopic: string | null }) {
     <div className="flex min-h-dvh flex-col px-4 py-5 sm:px-6">
       <LessonHeader />
       <main id="conteudo" className="flex flex-1 items-center justify-center py-8">
-        {phase.name === "form" && <TopicForm onSubmit={start} />}
+        {phase.name === "form" && (
+          <div className="flex w-full flex-col items-center gap-6">
+            <TopicForm onSubmit={start} />
+            <Pill onClick={() => setPhase({ name: "call" })}>
+              <PhoneCall className="size-4" aria-hidden="true" />
+              {messages.call.preferCall}
+            </Pill>
+          </div>
+        )}
         {phase.name === "loading" && <Loading topic={phase.topic} />}
         {phase.name === "error" && (
           <Message text={phase.message}>
