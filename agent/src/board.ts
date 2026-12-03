@@ -11,6 +11,8 @@ import { z } from "zod";
  * lib/ai/persona-sync.test.ts). A validação fina fica no app; aqui o schema
  * só descreve as ações para o Claude.
  */
+import { FIGURE_KINDS } from "./board-contract.js";
+
 export { ACTION_TYPES, CALL_BOARD_RPC } from "./board-contract.js";
 
 /** Tempo para o navegador conferir no servidor e responder. */
@@ -70,6 +72,30 @@ const action = z.union([
     target: z.enum(["a", "b", "c"]),
     text: z.string(),
   }),
+  z.object({
+    type: z.literal("figure"),
+    kind: z.enum(FIGURE_KINDS).describe("Figura plana ou sólido 3D (a lousa faz a perspectiva)."),
+    n: z.number().int().optional().describe("Lados da base: polygon 3-12; prism e pyramid 3-8."),
+    side: num.optional(),
+    width: num.optional(),
+    height: num.optional(),
+    depth: num.optional(),
+    radius: num.optional(),
+    a: num.optional(),
+    b: num.optional(),
+    c: num.optional(),
+    degrees: num.optional(),
+    labels: z
+      .record(z.string(), z.string())
+      .optional()
+      .describe('Elemento -> rótulo curto sem LaTeX (ex.: {"height":"h = 4","side":"6"}).'),
+  }),
+  z.object({
+    type: z.literal("reveal"),
+    element: z.string().describe("Elemento da última figura (ex.: height, apothem, radius)."),
+    text: z.string().optional(),
+    color: z.enum(["amber", "coral", "mint"]).optional(),
+  }),
   z.object({ type: z.literal("clear") }),
   z.object({ type: z.literal("pause"), ms: z.number().int().optional() }),
 ]);
@@ -124,7 +150,7 @@ export function describeBoardResult(raw: string): string {
 export function createBoardTool(send: (payload: string) => Promise<string>) {
   return llm.tool({
     description:
-      "Escreve na lousa que o aluno está vendo: contas, passos, destaques, gráficos e triângulos. Use antes de explicar uma conta em voz. O app confere a matemática e recusa linhas erradas.",
+      "Escreve e desenha na lousa que o aluno está vendo: contas, passos, destaques, gráficos, figuras planas e sólidos 3D (cubo, prisma, pirâmide, cilindro, cone, esfera...). Use antes de explicar em voz. O app confere a matemática e recusa linhas ou rótulos errados.",
     parameters: boardToolParameters,
     execute: async (args: BoardToolArgs) => {
       try {

@@ -1,4 +1,12 @@
 import { z } from "zod";
+import {
+  FIGURE_ELEMENTS,
+  FIGURE_FIELDS,
+  FIGURE_FIELDS_ALL,
+  FIGURE_KINDS,
+  type FigureKind,
+  sidesRange,
+} from "./figures";
 import { hasUnbalancedMarks, markTargets, normalizeTarget } from "./marks";
 import { checkPlotFn } from "./plot-fn";
 
@@ -102,6 +110,90 @@ const labelAction = z.strictObject({
   text: shortText(12),
 });
 
+const measure = finite.refine(
+  (v) => v > 0 && v <= 1000,
+  "precisa ser maior que 0 e no máximo 1000",
+);
+
+/**
+ * Figura plana ou sólido 3D. Só tipo, medidas e rótulos: o desenho (perspectiva,
+ * arestas escondidas, posição dos rótulos) é calculado pela lousa.
+ */
+const figureAction = z
+  .strictObject({
+    type: z.literal("figure"),
+    kind: z.enum(FIGURE_KINDS),
+    n: z.number().int().optional(),
+    side: measure.optional(),
+    width: measure.optional(),
+    height: measure.optional(),
+    depth: measure.optional(),
+    radius: measure.optional(),
+    a: measure.optional(),
+    b: measure.optional(),
+    c: measure.optional(),
+    degrees: finite.refine((v) => v > 0 && v < 360, "precisa estar entre 0 e 360").optional(),
+    labels: z.record(z.string(), shortText(16)).optional(),
+  })
+  .superRefine((f, ctx) => {
+    const fields = FIGURE_FIELDS[f.kind];
+    for (const field of FIGURE_FIELDS_ALL) {
+      const has = f[field] !== undefined;
+      if (fields.includes(field) && !has)
+        ctx.addIssue({
+          code: "custom",
+          path: [field],
+          message: `falta a medida "${field}" (${f.kind} usa: ${fields.join(", ")})`,
+          params: SENTENCE,
+        });
+      if (!fields.includes(field) && has)
+        ctx.addIssue({
+          code: "custom",
+          path: [field],
+          message: `"${field}" não se aplica a ${f.kind} (use: ${fields.join(", ")})`,
+          params: SENTENCE,
+        });
+    }
+    if (f.n !== undefined && fields.includes("n")) {
+      const [lo, hi] = sidesRange(f.kind);
+      if (f.n < lo || f.n > hi)
+        ctx.addIssue({
+          code: "custom",
+          path: ["n"],
+          message: `n precisa estar entre ${lo} e ${hi} para ${f.kind}`,
+          params: SENTENCE,
+        });
+    }
+    if (f.kind === "triangle" && f.a && f.b && f.c) {
+      const [x, y, z] = [f.a, f.b, f.c].sort((p, q) => p - q) as [number, number, number];
+      if (x + y <= z * (1 + 1e-9))
+        ctx.addIssue({
+          code: "custom",
+          path: ["c"],
+          message:
+            "esses três lados não formam um triângulo (cada lado precisa ser menor que a soma dos outros dois)",
+          params: SENTENCE,
+        });
+    }
+    for (const key of Object.keys(f.labels ?? {})) {
+      if (!FIGURE_ELEMENTS[f.kind].includes(key))
+        ctx.addIssue({
+          code: "custom",
+          path: ["labels", key],
+          message: `${f.kind} não tem o elemento "${key}" (use: ${FIGURE_ELEMENTS[f.kind].join(", ")})`,
+          params: SENTENCE,
+        });
+    }
+  });
+
+/** Destaca (desenha em cor) um elemento da última figura, com rótulo opcional. */
+const revealAction = z.strictObject({
+  type: z.literal("reveal"),
+  element: shortText(20),
+  text: shortText(16).optional(),
+  color: z.enum(HIGHLIGHT_COLORS).optional(),
+});
+
 const clearAction = z.strictObject({ type: z.literal("clear") });
 
 const pauseAction = z.strictObject({
@@ -118,6 +210,8 @@ export const actionSchema = z.discriminatedUnion("type", [
   pointAction,
   triangleAction,
   labelAction,
+  figureAction,
+  revealAction,
   clearAction,
   pauseAction,
 ]);
@@ -131,6 +225,8 @@ export const ACTION_TYPES = [
   "point",
   "triangle",
   "label",
+  "figure",
+  "reveal",
   "clear",
   "pause",
 ] as const;
@@ -177,6 +273,7 @@ function checkCoherence(script: z.output<typeof lessonScriptSchema>, ctx: z.Refi
   let marks = new Set<string>();
   let hasPlot = false;
   let hasTriangle = false;
+  let figure: FigureKind | null = null;
 
   script.steps.forEach((step, i) => {
     if (step.plan_index !== undefined && step.plan_index >= script.plan.length) {
@@ -231,10 +328,30 @@ function checkCoherence(script: z.output<typeof lessonScriptSchema>, ctx: z.Refi
               params: SENTENCE,
             });
           break;
+        case "figure":
+          figure = action.kind;
+          break;
+        case "reveal":
+          if (!figure)
+            ctx.addIssue({
+              code: "custom",
+              path,
+              message: "precisa de uma figura (figure) antes",
+              params: SENTENCE,
+            });
+          else if (!FIGURE_ELEMENTS[figure].includes(action.element))
+            ctx.addIssue({
+              code: "custom",
+              path: [...path, "element"],
+              message: `a última figura (${figure}) não tem "${action.element}" (use: ${FIGURE_ELEMENTS[figure].join(", ")})`,
+              params: SENTENCE,
+            });
+          break;
         case "clear":
           marks = new Set();
           hasPlot = false;
           hasTriangle = false;
+          figure = null;
           break;
         case "annotate":
         case "pause":

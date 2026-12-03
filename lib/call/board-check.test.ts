@@ -63,3 +63,46 @@ describe("checkCallBoard", () => {
     expect(r.ok).toBe(false);
   });
 });
+
+describe("checkCallBoard com figuras", () => {
+  const pyramid = { type: "figure", kind: "pyramid", n: 4, side: 6, height: 4 };
+
+  it("aceita pirâmide com rótulos certos e destaque depois", () => {
+    expect(
+      checkCallBoard({
+        history: [],
+        actions: [{ ...pyramid, labels: { side: "6", apothem: "5" } }],
+      }),
+    ).toEqual({ ok: true });
+    expect(
+      checkCallBoard({
+        history: [[pyramid]],
+        actions: [{ type: "reveal", element: "height", text: "h = 4" }],
+      }),
+    ).toEqual({ ok: true });
+  });
+
+  it("recusa rótulo com medida errada (no desenho ou no destaque)", () => {
+    expect(
+      checkCallBoard({ history: [], actions: [{ ...pyramid, labels: { apothem: "6" } }] }).ok,
+    ).toBe(false);
+    expect(
+      checkCallBoard({
+        history: [[pyramid]],
+        actions: [{ type: "reveal", element: "apothem", text: "7" }],
+      }).ok,
+    ).toBe(false);
+  });
+
+  it("recusa medidas que não existem na figura e destaque sem figura", () => {
+    expect(
+      checkCallBoard({
+        history: [],
+        actions: [{ type: "figure", kind: "cube", side: 2, radius: 1 }],
+      }).ok,
+    ).toBe(false);
+    expect(
+      checkCallBoard({ history: [], actions: [{ type: "reveal", element: "height" }] }).ok,
+    ).toBe(false);
+  });
+});

@@ -215,3 +215,41 @@ describe("coerência entre passos", () => {
     ]);
   });
 });
+
+describe("figure e reveal", () => {
+  const one = (...actions: unknown[]) =>
+    parseLessonScript({ title: "T", plan: [], steps: [{ say: "s", do: actions }] });
+
+  it("aceita figuras válidas", () => {
+    expect(one({ type: "figure", kind: "pyramid", n: 4, side: 6, height: 4 }).ok).toBe(true);
+    expect(one({ type: "figure", kind: "sphere", radius: 2, labels: { radius: "r" } }).ok).toBe(
+      true,
+    );
+    expect(
+      one(
+        { type: "figure", kind: "cone", radius: 3, height: 4 },
+        { type: "reveal", element: "slant", text: "5" },
+      ).ok,
+    ).toBe(true);
+  });
+
+  it("explica o que está errado", () => {
+    const missing = one({ type: "figure", kind: "box", width: 2, height: 3 });
+    expect(!missing.ok && missing.errors.join(" ")).toMatch(/falta a medida "depth"/);
+    const extra = one({ type: "figure", kind: "circle", radius: 2, side: 3 });
+    expect(!extra.ok && extra.errors.join(" ")).toMatch(/não se aplica/);
+    const sides = one({ type: "figure", kind: "pyramid", n: 20, side: 2, height: 3 });
+    expect(!sides.ok && sides.errors.join(" ")).toMatch(/entre 3 e 8/);
+    const tri = one({ type: "figure", kind: "triangle", a: 1, b: 2, c: 5 });
+    expect(!tri.ok && tri.errors.join(" ")).toMatch(/não formam um triângulo/);
+    const label = one({ type: "figure", kind: "cube", side: 2, labels: { apothem: "1" } });
+    expect(!label.ok && label.errors.join(" ")).toMatch(/não tem o elemento/);
+    const orphan = one({ type: "reveal", element: "height" });
+    expect(!orphan.ok && orphan.errors.join(" ")).toMatch(/precisa de uma figura/);
+    const wrong = one(
+      { type: "figure", kind: "sphere", radius: 2 },
+      { type: "reveal", element: "height" },
+    );
+    expect(!wrong.ok && wrong.errors.join(" ")).toMatch(/não tem "height"/);
+  });
+});

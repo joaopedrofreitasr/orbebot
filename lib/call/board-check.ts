@@ -1,5 +1,5 @@
 import "server-only";
-import { parseLessonScript, type LessonScript } from "@/components/whiteboard/schema";
+import { parseLessonScript } from "@/components/whiteboard/schema";
 import { describeIssues, verifyLesson } from "@/lib/math/verify";
 import { type BoardCheckRequest, type BoardCheckResult, callCheckSchema } from "./board-contract";
 
@@ -34,10 +34,12 @@ export function checkCallBoard(req: BoardCheckRequest): BoardCheckResult {
     };
   }
 
-  const newStep = parsed.script.steps.at(-1);
-  if (!newStep) return { ok: false, errors: ["nenhuma ação para mostrar."] };
-  const only: LessonScript = { title: parsed.script.title, plan: [], steps: [newStep] };
-  const math = verifyLesson(only, { ...check.data, final: NO_FINAL });
+  // Passos anteriores só servem para saber qual é a figura atual (rótulos de "reveal").
+  const math = verifyLesson(
+    parsed.script,
+    { ...check.data, final: NO_FINAL },
+    { fromStep: parsed.script.steps.length - 1 },
+  );
   if (!math.ok) return { ok: false, errors: [describeIssues(math.issues)] };
   return { ok: true };
 }

@@ -9,12 +9,15 @@ import { messages } from "@/lib/i18n/pt-BR";
 import { cn } from "@/lib/utils";
 import {
   DURATIONS,
+  figureDuration,
   writeDuration,
   type BoardState,
+  type FigureItem,
   type LineItem,
   type PlotItem,
   type TriangleItem,
 } from "./engine";
+import { type ElementGeo, figureGeometry, pointsToPath, spreadLabels } from "./figures";
 import { PLOT_SIZE, plotGeometry, TRIANGLE_SIZE, triangleGeometry } from "./geometry";
 
 const t = messages.whiteboard;
@@ -87,6 +90,8 @@ export function Board({ state, rate, fading, instant, reducedMotion, className }
               return <Plot key={item.id} item={item} rate={rate} />;
             case "triangle":
               return <Triangle key={item.id} item={item} rate={rate} />;
+            case "figure":
+              return <Figure key={item.id} item={item} rate={rate} />;
           }
         })}
       </div>
@@ -326,4 +331,151 @@ function Triangle({ item, rate }: { item: TriangleItem; rate: number }) {
       </svg>
     </div>
   );
+}
+
+/* ------------------------------------------------------------------------- */
+
+const COLOR_VAR = { amber: "var(--wb-amber)", coral: "var(--wb-coral)", mint: "var(--wb-mint)" };
+
+/** Desenho de um elemento (segmento, ponto, arco ou região) com o seu rótulo. */
+function FigureElement({
+  geo,
+  color,
+  text,
+  animated,
+  delayMs,
+  rate,
+}: {
+  geo: ElementGeo;
+  color: string;
+  text: string | null;
+  animated: boolean;
+  delayMs: number;
+  rate: number;
+}) {
+  const shape = geo.shape;
+  const drawStyle = cssVars({ "--wb-dur": dur(650, rate), "--wb-delay": dur(delayMs, rate) });
+  const fadeStyle = cssVars({ "--wb-dur": dur(450, rate), "--wb-delay": dur(delayMs + 450, rate) });
+  const dashed = shape.kind === "segment" && shape.hidden;
+  return (
+    <g>
+      {shape.kind === "region" ? (
+        <path
+          d={pointsToPath(shape.pts, true)}
+          fill={color}
+          fillOpacity={0.16}
+          stroke="none"
+          className={cn(animated && "wb-fade-in")}
+          style={drawStyle}
+        />
+      ) : shape.kind === "point" ? (
+        <circle
+          cx={shape.at.x}
+          cy={shape.at.y}
+          r={5}
+          fill={color}
+          className={cn(animated && "wb-fade-in")}
+          style={drawStyle}
+        />
+      ) : (
+        <path
+          d={pointsToPath(shape.pts)}
+          pathLength={animated && !dashed ? 1 : undefined}
+          fill="none"
+          stroke={color}
+          strokeWidth={3.4}
+          strokeLinecap="round"
+          strokeDasharray={dashed ? "7 7" : undefined}
+          className={cn(animated && (dashed ? "wb-fade-in" : "wb-draw"))}
+          style={drawStyle}
+        />
+      )}
+      {text && (
+        <text
+          x={geo.labelAt.x}
+          y={geo.labelAt.y}
+          textAnchor={geo.anchor}
+          className={cn("wb-label", animated && "wb-fade-in")}
+          style={{ ...fadeStyle, fill: color }}
+        >
+          {text}
+        </text>
+      )}
+    </g>
+  );
+}
+
+/** Figura plana ou sólido 3D: contorno traçado como giz, escondidas tracejadas. */
+function Figure({ item, rate }: { item: FigureItem; rate: number }) {
+  const g = useMemo(() => figureGeometry(item.spec), [item.spec]);
+  const total = figureDuration(item.spec.kind);
+  const step = total / Math.max(1, g.strokes.length);
+  const labels = Object.entries(item.labels).filter(([k]) => g.elements[k]);
+  // Posições dos rótulos (iniciais + destaques), sem sobreposição.
+  const spots = spreadLabels([
+    ...labels.map(([k]) => g.elements[k]!.labelAt),
+    ...item.reveals.map((r) => g.elements[r.element]?.labelAt ?? { x: -999, y: -999 }),
+  ]);
+  const alt = t.figureAlt(t.figureNames[item.spec.kind], labels.map(([, v]) => v).join(", "));
+
+  return (
+    <div className="wb-block max-w-[400px]">
+      <svg viewBox={`0 0 ${g.width} ${g.height}`} role="img" aria-label={alt}>
+        {g.strokes.map((st, i) => (
+          <path
+            key={i}
+            d={pointsToPath(st.pts, st.closed)}
+            pathLength={item.animated && !st.hidden ? 1 : undefined}
+            fill="none"
+            stroke={st.hidden ? "#f4f4f580" : "var(--wb-chalk)"}
+            strokeWidth={st.hidden ? 2.4 : 3.6}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeDasharray={st.hidden ? "7 7" : undefined}
+            className={cn(item.animated && (st.hidden ? "wb-fade-in" : "wb-draw"))}
+            style={cssVars({ "--wb-dur": dur(step, rate), "--wb-delay": dur(i * step, rate) })}
+          />
+        ))}
+        {labels.map(([k, text], i) => {
+          const geo = { ...g.elements[k]!, labelAt: spots[i]! };
+          // Elementos que já fazem parte do contorno (lados) ficam em giz; os outros, em âmbar.
+          const onOutline = geo.shape.kind === "segment" && !geo.shape.hidden && isOutline(k);
+          return (
+            <FigureElement
+              key={k}
+              geo={geo}
+              color={
+                onOutline || geo.shape.kind === "point" ? "var(--wb-chalk)" : "var(--wb-amber)"
+              }
+              text={text}
+              animated={item.animated}
+              delayMs={total}
+              rate={rate}
+            />
+          );
+        })}
+        {item.reveals.map((r, i) => {
+          const base = g.elements[r.element];
+          if (!base) return null;
+          const geo = { ...base, labelAt: spots[labels.length + i]! };
+          return (
+            <FigureElement
+              key={r.id}
+              geo={geo}
+              color={COLOR_VAR[r.color]}
+              text={r.text}
+              animated={r.animated}
+              delayMs={0}
+              rate={rate}
+            />
+          );
+        })}
+      </svg>
+    </div>
+  );
+}
+
+/** Elementos que coincidem com linhas do contorno (o rótulo basta). */
+function isOutline(element: string): boolean {
+  return ["side", "width", "height", "depth", "a", "b", "c", "edge"].includes(element);
 }

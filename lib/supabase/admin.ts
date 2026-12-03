@@ -18,10 +18,13 @@ export class ConfigError extends Error {
  */
 export function createAdminClient() {
   const { url } = getSupabasePublicEnv();
-  const key = z.string().min(20).safeParse(
-    // Nome clássico (service_role) ou o novo (secret), criado pela integração com o Vercel.
-    process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY,
-  );
+  const key = z
+    .string()
+    .min(20)
+    .safeParse(
+      // Nome clássico (service_role) ou o novo (secret), criado pela integração com o Vercel.
+      process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY,
+    );
   if (!key.success) {
     throw new ConfigError(
       "Supabase não configurado: preencha SUPABASE_SERVICE_ROLE_KEY (só no servidor).",

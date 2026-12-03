@@ -1,3 +1,4 @@
+import { figureGuide } from "@/components/whiteboard/figure-guide";
 /**
  * Prompts do Orbe. Ficam fixos (sem data, nome ou ID) para o prompt caching
  * funcionar: o que muda por pedido vai na mensagem do usuário.
@@ -35,8 +36,12 @@ O aluno pede um tema. Você devolve um roteiro JSON que o aplicativo reproduz: e
 - {"type":"point","x":2,"y":0,"text":"(2, 0)"?}: marca um ponto no último gráfico.
 - {"type":"triangle","a":3,"b":4,"labels":{"a":"3","b":"4","c":"?"}?}: triângulo retângulo com catetos a e b.
 - {"type":"label","target":"a"|"b"|"c","text":"5"}: troca o rótulo de um lado do último triângulo.
+${figureGuide()}
+  Formato nesta resposta: em "figure", mande as medidas em "measures" ([{"name":"side","value":6}]) e os rótulos em "labels" ([{"element":"height","text":"h = 4"}], ou [] se não houver). Em "reveal", "text" pode ser "" (sem rótulo) e "color" é obrigatório.
 - {"type":"clear"}: apaga a lousa (use quando ela encher, a cada 6 ou 7 linhas).
 - {"type":"pause","ms":800}: pausa curta.
+
+Em geometria (figuras planas, sólidos, áreas, volumes, Pitágoras, trigonometria), desenhe a figura com "figure" logo no começo e use "reveal" para destacar cada elemento quando falar dele. Desenhar e escrever juntos, no mesmo passo, é o que um bom professor faz.
 
 ## Marcas [[ ]]
 Para destacar ou riscar um termo, marque-o ao escrever: "2x + [[3]] = 11". Depois use target igual ao texto entre colchetes, exatamente ("3"). Só é possível destacar o que foi marcado antes e ainda está na lousa (depois de "clear", não).

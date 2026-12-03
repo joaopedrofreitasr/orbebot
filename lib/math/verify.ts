@@ -1,6 +1,8 @@
 import { all, create, type MathNode } from "mathjs";
 import { z } from "zod";
+import { type FigureSpec, specOf } from "@/components/whiteboard/figures";
 import type { LessonScript } from "@/components/whiteboard/schema";
+import { checkFigureLabel } from "./figure-labels";
 import {
   latexToParts,
   LatexConvertError,
@@ -219,7 +221,13 @@ function checkFinal(check: MathCheck, ctx: Context): string | null {
 }
 
 /** Confere toda a matemática da aula. Nunca lança. */
-export function verifyLesson(script: LessonScript, check: MathCheck): VerifyResult {
+export function verifyLesson(
+  script: LessonScript,
+  check: MathCheck,
+  /** Passos antes deste já foram conferidos (call): só acompanham as figuras. */
+  opts: { fromStep?: number } = {},
+): VerifyResult {
+  const fromStep = opts.fromStep ?? 0;
   const ctx = buildContext(check);
   const issues: LineIssue[] = [];
   let checked = 0;
@@ -227,9 +235,30 @@ export function verifyLesson(script: LessonScript, check: MathCheck): VerifyResu
   let unparsed = 0;
   let equationLines = 0;
 
+  let figure: FigureSpec | null = null;
   script.steps.forEach((step, i) => {
+    const fresh = i >= fromStep;
     for (const action of step.do) {
-      if (action.type !== "write") continue;
+      // Figuras: rótulos com número precisam bater com a geometria.
+      if (action.type === "figure") {
+        const spec = specOf(action);
+        figure = spec;
+        if (!fresh) continue;
+        for (const [element, text] of Object.entries(action.labels ?? {})) {
+          const problem = checkFigureLabel(spec, element, text);
+          if (problem) issues.push({ step: i + 1, latex: text, reason: problem });
+        }
+        continue;
+      }
+      if (action.type === "reveal") {
+        if (fresh && figure && action.text) {
+          const problem = checkFigureLabel(figure, action.element, action.text);
+          if (problem) issues.push({ step: i + 1, latex: action.text, reason: problem });
+        }
+        continue;
+      }
+      if (action.type === "clear") figure = null;
+      if (action.type !== "write" || !fresh) continue;
       if (/[=≈]|\\approx/.test(action.latex)) equationLines++;
       let parts: Part[];
       try {

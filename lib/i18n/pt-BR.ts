@@ -162,12 +162,31 @@ export const messages = {
       point: "ponto",
       triangle: "triângulo",
       label: "rótulo",
+      figure: "figura",
+      reveal: "mostra",
       clear: "limpa",
       pause: "pausa",
     },
     plotAlt: (fn: string) => `Gráfico de y = ${fn}`,
     triangleAlt: (a: string, b: string, c: string) =>
       `Triângulo retângulo com catetos ${a} e ${b} e hipotenusa ${c}`,
+    figureNames: {
+      square: "quadrado",
+      rectangle: "retângulo",
+      circle: "círculo",
+      polygon: "polígono regular",
+      triangle: "triângulo",
+      angle: "ângulo",
+      cube: "cubo",
+      box: "paralelepípedo",
+      prism: "prisma",
+      pyramid: "pirâmide",
+      cylinder: "cilindro",
+      cone: "cone",
+      sphere: "esfera",
+    },
+    figureAlt: (name: string, labels: string) =>
+      labels ? `Figura: ${name} (${labels})` : `Figura: ${name}`,
   },
   ai: {
     errors: {

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { FIGURE_ELEMENTS, FIGURE_FIELDS_ALL, FIGURE_KINDS } from "@/components/whiteboard/figures";
 import { parseLessonScript, type LessonScript } from "@/components/whiteboard/schema";
 import { mathCheckSchema, type MathCheck } from "@/lib/math/verify";
 
@@ -9,6 +10,8 @@ import { mathCheckSchema, type MathCheck } from "@/lib/math/verify";
  */
 
 const str = { type: "string" } as const;
+/** Todos os elementos de figura (a validação por tipo de figura é a do Zod). */
+const ALL_ELEMENTS = [...new Set(Object.values(FIGURE_ELEMENTS).flat())];
 const num = { type: "number" } as const;
 
 function action(type: string, props: Record<string, unknown> = {}, required: string[] = []) {
@@ -62,6 +65,43 @@ export const LESSON_JSON_SCHEMA: Record<string, unknown> = {
                   "target",
                   "text",
                 ]),
+                // Figura "achatada": tudo obrigatório (a saída estruturada aceita no
+                // máximo 24 parâmetros opcionais no total). Vira o formato da lousa
+                // em normalizeFigures, antes da validação.
+                action(
+                  "figure",
+                  {
+                    kind: { enum: [...FIGURE_KINDS] },
+                    measures: {
+                      type: "array",
+                      items: {
+                        type: "object",
+                        properties: { name: { enum: [...FIGURE_FIELDS_ALL] }, value: num },
+                        required: ["name", "value"],
+                        additionalProperties: false,
+                      },
+                    },
+                    labels: {
+                      type: "array",
+                      items: {
+                        type: "object",
+                        properties: { element: { enum: ALL_ELEMENTS }, text: str },
+                        required: ["element", "text"],
+                        additionalProperties: false,
+                      },
+                    },
+                  },
+                  ["kind", "measures", "labels"],
+                ),
+                action(
+                  "reveal",
+                  {
+                    element: { enum: ALL_ELEMENTS },
+                    text: str,
+                    color: { enum: ["amber", "coral", "mint"] },
+                  },
+                  ["element", "text", "color"],
+                ),
                 action("clear"),
                 action("pause", { ms: { type: "integer" } }),
               ],
@@ -150,7 +190,7 @@ export function parseLessonResponse(text: string): ParsedLesson {
   const script = parseLessonScript({
     title: env.data.title,
     plan: env.data.plan,
-    steps: env.data.steps,
+    steps: normalizeFigures(env.data.steps),
   });
   const check = mathCheckSchema.safeParse(env.data.check);
   const errors = [
@@ -159,4 +199,52 @@ export function parseLessonResponse(text: string): ParsedLesson {
   ];
   if (!script.ok || !check.success || errors.length > 0) return { ok: false, errors };
   return { ok: true, status: "ok", script: script.script, check: check.data };
+}
+
+const flatFigure = z.object({
+  type: z.literal("figure"),
+  kind: z.string(),
+  measures: z.array(z.object({ name: z.string(), value: z.number() })),
+  labels: z.array(z.object({ element: z.string(), text: z.string() })),
+});
+const flatReveal = z.object({
+  type: z.literal("reveal"),
+  element: z.string(),
+  text: z.string(),
+  color: z.string(),
+});
+
+/**
+ * Converte figuras e destaques do formato "achatado" da saída estruturada para
+ * o da lousa ({kind, side: 6, labels: {side: "6"}}). O resto passa intacto e é
+ * validado depois pelo Zod da lousa.
+ */
+export function normalizeFigures(steps: unknown): unknown {
+  if (!Array.isArray(steps)) return steps;
+  return steps.map((step: unknown) => {
+    if (typeof step !== "object" || step === null || !("do" in step) || !Array.isArray(step.do))
+      return step;
+    return {
+      ...step,
+      do: step.do.map((action: unknown) => {
+        const fig = flatFigure.safeParse(action);
+        if (fig.success) {
+          const { measures, labels, ...rest } = fig.data;
+          return {
+            ...rest,
+            ...Object.fromEntries(measures.map((m) => [m.name, m.value])),
+            ...(labels.length > 0
+              ? { labels: Object.fromEntries(labels.map((l) => [l.element, l.text])) }
+              : {}),
+          };
+        }
+        const rev = flatReveal.safeParse(action);
+        if (rev.success) {
+          const { text, ...rest } = rev.data;
+          return text.trim() ? { ...rest, text } : rest;
+        }
+        return action;
+      }),
+    };
+  });
 }

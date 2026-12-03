@@ -105,6 +105,8 @@ As telas `Canais`, `Voz`, `Sugestoes` e `Professor` são **fase 2**. Não constr
 | `point` | `x`, `y`, `text?` | Ponto rotulado no último gráfico |
 | `triangle` | `a`, `b`, `labels?` | Triângulo retângulo |
 | `label` | `target` (`c`), `text` | Troca o rótulo no triângulo |
+| `figure` | `kind`, medidas do tipo (`side`, `radius`, `height`, `n`...), `labels?` | Desenha figura plana ou sólido 3D (cubo, prisma, pirâmide, cilindro, cone, esfera), com arestas escondidas tracejadas. Rótulos numéricos são conferidos com a geometria |
+| `reveal` | `element`, `text?`, `color?` | Destaca um elemento da última figura (altura, apótema, raio...) |
 | `clear` | | Limpa a lousa |
 | `pause` | `ms?` | Pausa |
 

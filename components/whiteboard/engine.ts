@@ -1,4 +1,5 @@
 import { normalizeTarget, parseMarks, type Segment } from "./marks";
+import { type FigureSpec, SOLID_KINDS, specOf } from "./figures";
 import type { ActionOf, BoardAction, HighlightColor, LessonScript, PlotBounds } from "./schema";
 import { plotBounds } from "./schema";
 
@@ -41,7 +42,24 @@ export type TriangleItem = {
   animated: boolean;
 };
 
-export type BoardItem = LineItem | PlotItem | TriangleItem;
+export type FigureItem = {
+  kind: "figure";
+  id: number;
+  spec: FigureSpec;
+  /** Rótulos dados ao desenhar (elemento -> texto). */
+  labels: Record<string, string>;
+  /** Elementos destacados depois, em cor ("reveal"). */
+  reveals: Array<{
+    id: number;
+    element: string;
+    text: string | null;
+    color: HighlightColor;
+    animated: boolean;
+  }>;
+  animated: boolean;
+};
+
+export type BoardItem = LineItem | PlotItem | TriangleItem | FigureItem;
 
 export type BoardState = {
   items: BoardItem[];
@@ -75,6 +93,10 @@ export function applyAction(
       return applyTriangle(state, action, opts);
     case "label":
       return applyLabel(state, action);
+    case "figure":
+      return applyFigure(state, action, opts);
+    case "reveal":
+      return applyReveal(state, action, opts);
     case "clear":
       return { ...EMPTY_BOARD, nextId: state.nextId };
     case "pause":
@@ -208,6 +230,44 @@ function applyLabel(state: BoardState, a: ActionOf<"label">): BoardState {
   return { ...state, items };
 }
 
+function applyFigure(state: BoardState, a: ActionOf<"figure">, opts: ApplyOptions): BoardState {
+  const fig: FigureItem = {
+    kind: "figure",
+    id: state.nextId,
+    spec: specOf(a),
+    labels: a.labels ?? {},
+    reveals: [],
+    animated: opts.animated,
+  };
+  return { ...state, items: [...state.items, fig], nextId: state.nextId + 1 };
+}
+
+function applyReveal(state: BoardState, a: ActionOf<"reveal">, opts: ApplyOptions): BoardState {
+  const idx = lastIndexOf(state.items, "figure");
+  if (idx < 0) return warn(state, "Nenhuma figura para destacar.");
+  const items = state.items.slice();
+  const fig = items[idx] as FigureItem;
+  items[idx] = {
+    ...fig,
+    reveals: [
+      ...fig.reveals,
+      {
+        id: state.nextId,
+        element: a.element,
+        text: a.text ?? null,
+        color: a.color ?? "mint",
+        animated: opts.animated,
+      },
+    ],
+  };
+  return { ...state, items, nextId: state.nextId + 1 };
+}
+
+/** Tempo de desenho de uma figura (sólidos têm mais linhas). */
+export function figureDuration(kind: FigureSpec["kind"]): number {
+  return SOLID_KINDS.includes(kind) ? 2600 : 1600;
+}
+
 /** Número com sinal de menos tipográfico e vírgula decimal. */
 export function formatNumber(n: number): string {
   return String(n).replace("-", "−").replace(".", ",");
@@ -240,6 +300,7 @@ export const DURATIONS = {
   point: 650,
   triangle: 2800,
   label: 800,
+  reveal: 800,
   clear: 450,
   pauseDefault: 800,
   /** Respiro entre ações. */
@@ -252,6 +313,8 @@ export function actionDuration(action: BoardAction): number {
       return writeDuration(action.latex);
     case "pause":
       return action.ms ?? DURATIONS.pauseDefault;
+    case "figure":
+      return figureDuration(action.kind);
     default:
       return DURATIONS[action.type];
   }

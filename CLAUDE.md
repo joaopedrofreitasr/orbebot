@@ -98,7 +98,7 @@ Comece pelo menor modelo que resolve. Suba só se a qualidade exigir.
 Aulas, flashcards, questões e materiais são **JSON validado com Zod**. Se a validação falhar, tente uma vez de novo; se falhar de novo, devolva erro amigável. Nunca renderize JSON não validado.
 
 ### A lousa é dirigida por JSON (ver `docs/PRD.md`, seção 6)
-O Claude **não decide coordenadas**. Ele devolve passos semânticos (`write`, `highlight`, `strike`, `annotate`, `plot`, `point`, `triangle`, `label`, `clear`, `pause`). O front-end decide layout e animação.
+O Claude **não decide coordenadas**. Ele devolve passos semânticos (`write`, `highlight`, `strike`, `annotate`, `plot`, `point`, `triangle`, `label`, `figure`, `reveal`, `clear`, `pause`). O front-end decide layout e animação.
 
 ### Conferência matemática (obrigatória)
 Para toda aula e questão geradas, o servidor **verifica a matemática com `mathjs`** (equivalência de equações, resultado final, gabarito). Se a verificação falhar, peça ao Claude para refazer. Um professor que erra a conta perde a confiança do aluno.

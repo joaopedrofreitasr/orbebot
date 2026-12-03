@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   ACTION_TYPES as AGENT_ACTION_TYPES,
   CALL_BOARD_RPC as AGENT_BOARD_RPC,
+  FIGURE_ELEMENTS as AGENT_FIGURE_ELEMENTS,
+  FIGURE_FIELDS as AGENT_FIGURE_FIELDS,
+  figureGuide as agentFigureGuide,
 } from "@/agent/src/board-contract";
+import { figureGuide } from "@/components/whiteboard/figure-guide";
+import { FIGURE_ELEMENTS, FIGURE_FIELDS } from "@/components/whiteboard/figures";
 import { ORBE_PERSONA as AGENT_PERSONA } from "@/agent/src/persona";
 import { estimateCostUsd as agentCost } from "@/agent/src/pricing";
 import { ORBE_PERSONA } from "./personas";
@@ -26,5 +31,11 @@ describe("agente de voz em sincronia com o app", () => {
   it("fala com a lousa pelo mesmo método e com as mesmas ações", () => {
     expect(AGENT_BOARD_RPC).toBe(CALL_BOARD_RPC);
     expect([...AGENT_ACTION_TYPES].sort()).toEqual([...ACTION_TYPES].sort());
+  });
+
+  it("conhece as mesmas figuras e explica do mesmo jeito", () => {
+    expect(AGENT_FIGURE_FIELDS).toEqual(FIGURE_FIELDS);
+    expect(AGENT_FIGURE_ELEMENTS).toEqual(FIGURE_ELEMENTS);
+    expect(agentFigureGuide()).toBe(figureGuide());
   });
 });

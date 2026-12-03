@@ -121,3 +121,40 @@ describe("parseLessonResponse", () => {
     expect(r.ok).toBe(false);
   });
 });
+
+describe("normalizeFigures", () => {
+  it("converte a figura achatada da saída estruturada para o formato da lousa", async () => {
+    const { normalizeFigures } = await import("./lesson-format");
+    const steps = normalizeFigures([
+      {
+        say: "s",
+        plan_index: 0,
+        do: [
+          {
+            type: "figure",
+            kind: "pyramid",
+            measures: [
+              { name: "n", value: 4 },
+              { name: "side", value: 6 },
+              { name: "height", value: 4 },
+            ],
+            labels: [{ element: "apothem", text: "5" }],
+          },
+          { type: "reveal", element: "height", text: "", color: "mint" },
+          { type: "write", latex: "1 + 1 = 2" },
+        ],
+      },
+    ]);
+    expect(steps).toEqual([
+      {
+        say: "s",
+        plan_index: 0,
+        do: [
+          { type: "figure", kind: "pyramid", n: 4, side: 6, height: 4, labels: { apothem: "5" } },
+          { type: "reveal", element: "height", color: "mint" },
+          { type: "write", latex: "1 + 1 = 2" },
+        ],
+      },
+    ]);
+  });
+});
