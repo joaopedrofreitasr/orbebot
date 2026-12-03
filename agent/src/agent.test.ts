@@ -122,12 +122,15 @@ describe("ferramenta lousa", () => {
     const tool = createBoardTool(async () => {
       throw new Error("timeout");
     });
+    let waited = false;
     const result = await tool.execute(
       { actions: [{ type: "write", latex: "1 + 1 = 2" }] },
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- contexto da execução não é usado
-      {} as any,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- só waitForPlayout é usado
+      { ctx: { waitForPlayout: async () => void (waited = true) } } as any,
     );
     expect(result).toBe(BOARD_UNAVAILABLE);
+    // A lousa espera o Orbe terminar a fala anterior antes de desenhar.
+    expect(waited).toBe(true);
   });
 
   it("descreve ao Claude todas as ações da lousa", async () => {

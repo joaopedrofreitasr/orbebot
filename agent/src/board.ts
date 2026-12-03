@@ -335,7 +335,11 @@ export function createBoardTool(
     description:
       "Escreve e desenha na lousa que o aluno está vendo: contas, passos, destaques, gráficos, figuras planas e sólidos 3D (cubo, prisma, pirâmide, cilindro, cone, esfera...). Use antes de explicar em voz. O app confere a matemática e recusa linhas ou rótulos errados.",
     parameters: BOARD_TOOL_SCHEMA,
-    execute: async (raw: unknown) => {
+    execute: async (raw: unknown, { ctx }) => {
+      // Espera o Orbe terminar de falar o que disse antes desta chamada. Sem isso, a
+      // lousa andava uma parte à frente da fala: ele ainda explicava o triângulo
+      // e a lousa já tinha apagado e escrito a fórmula (visto nos registros).
+      await ctx.waitForPlayout().catch(() => undefined);
       const norm = normalizeBoardArgs(raw);
       if (!norm.ok) {
         return `A lousa recusou e nada apareceu: ${norm.error} ${VALID_TYPES_HINT} Corrija e chame a lousa de novo.`;
