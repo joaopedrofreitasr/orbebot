@@ -96,11 +96,15 @@ function evaluate(expr: string, scope: Scope): number | null {
 /** Nomes de variáveis usados (sem as funções). */
 function symbolsOf(expr: string): string[] {
   const names = new Set<string>();
-  math.parse(expr).traverse((node, path, parent) => {
-    if (node.type === "SymbolNode" && !(parent?.type === "FunctionNode" && path === "fn")) {
-      names.add((node as unknown as { name: string }).name);
-    }
-  });
+  try {
+    math.parse(expr).traverse((node, path, parent) => {
+      if (node.type === "SymbolNode" && !(parent?.type === "FunctionNode" && path === "fn")) {
+        names.add((node as unknown as { name: string }).name);
+      }
+    });
+  } catch {
+    // Trecho que o mathjs não lê (ex.: "(a \neq 0)"): sem variáveis; a conta é pulada.
+  }
   return [...names];
 }
 

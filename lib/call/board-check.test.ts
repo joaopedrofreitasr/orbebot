@@ -6,6 +6,22 @@ vi.mock("server-only", () => ({}));
 const { checkCallBoard } = await import("./board-check");
 
 describe("checkCallBoard", () => {
+  it("não quebra com linha que o mathjs não lê (pedido real que derrubava a lousa)", () => {
+    expect(
+      checkCallBoard({
+        history: [],
+        actions: [
+          { type: "clear" },
+          { type: "title", text: "Equação do 2º grau" },
+          { type: "text", text: "Equação do 2º grau tem um $x^2$." },
+          { type: "write", latex: "a x^2 + b x + c = 0 \\quad (a \\neq 0)", emphasis: true },
+          { type: "write", latex: "\\text{a, b e c são números; } a \\neq 0" },
+        ],
+        check: { variable: "x", solutions: [], values: [] },
+      }),
+    ).toEqual({ ok: true });
+  });
+
   it("aceita contas certas", () => {
     const r = checkCallBoard({
       history: [],

@@ -35,11 +35,21 @@ export function checkCallBoard(req: BoardCheckRequest): BoardCheckResult {
   }
 
   // Passos anteriores só servem para saber qual é a figura atual (rótulos de "reveal").
-  const math = verifyLesson(
-    parsed.script,
-    { ...check.data, final: NO_FINAL },
-    { fromStep: parsed.script.steps.length - 1 },
-  );
+  let math: ReturnType<typeof verifyLesson>;
+  try {
+    math = verifyLesson(
+      parsed.script,
+      { ...check.data, final: NO_FINAL },
+      { fromStep: parsed.script.steps.length - 1 },
+    );
+  } catch {
+    // Falha inesperada da conferência não pode derrubar a lousa (o Orbe seguia só
+    // por voz). Recusa com um motivo que o Orbe consegue corrigir.
+    return {
+      ok: false,
+      errors: ["não consegui conferir uma das linhas; escreva as contas em LaTeX mais simples."],
+    };
+  }
   if (!math.ok) return { ok: false, errors: [describeIssues(math.issues)] };
   return { ok: true };
 }
