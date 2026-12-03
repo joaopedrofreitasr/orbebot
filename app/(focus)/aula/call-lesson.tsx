@@ -128,6 +128,7 @@ function LiveCall({
   const [text, setText] = useState("");
   const listRef = useRef<HTMLOListElement>(null);
   const speaking = call.agentState === "speaking";
+  const lastOrbe = call.lines.findLast((l) => l.who === "orbe");
 
   // Acompanha a conversa: rola até a última fala.
   useEffect(() => {
@@ -136,59 +137,85 @@ function LiveCall({
   }, [call.lines]);
 
   return (
-    <div className="flex min-h-dvh flex-col gap-5 px-4 py-5 sm:px-6">
+    // No desktop a aula cabe exatamente na tela (como no protótipo); no celular, rola.
+    <div className="flex min-h-dvh flex-col gap-[18px] px-4 py-5 sm:px-6 lg:h-dvh lg:min-h-[720px]">
       <LessonHeader elapsed={elapsed} onEnd={call.end} />
 
-      <main id="conteudo" className="grid flex-1 gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <main
+        id="conteudo"
+        className="flex flex-1 flex-col gap-[18px] lg:min-h-0 lg:flex-row lg:items-stretch"
+      >
         <h1 className="sr-only">{t.lobbyTitle}</h1>
-        {/* Lousa: o Orbe escreve aqui enquanto explica */}
-        <section className="flex min-w-0 flex-col gap-3">
+
+        {/* Lousa: o centro da aula (como no protótipo, ocupa quase toda a tela) */}
+        <section
+          aria-label={messages.whiteboard.boardLabel}
+          className="flex min-w-0 flex-1 flex-col gap-4 rounded-card-lg border border-border bg-board px-4 py-4 sm:px-7 sm:py-6 lg:order-2"
+        >
+          <span className="self-start rounded-pill border border-border-strong bg-panel px-5 py-2 text-sm text-text">
+            {messages.whiteboard.boardLabel}
+          </span>
           <Board
             state={board.board}
             rate={1}
             fading={board.fading}
             reducedMotion={reducedMotion}
-            className="h-[clamp(300px,52vh,560px)]"
+            className="min-h-[420px] flex-1 rounded-none border-0 bg-transparent shadow-none lg:min-h-0"
           />
-          {board.board.items.length === 0 && (
-            <p className="text-center text-[13px] text-muted">{t.boardEmpty}</p>
-          )}
+          {/* Legenda: a última fala do Orbe */}
+          <p className="flex items-start gap-3 rounded-[14px] border border-border bg-panel px-4 py-2.5 text-sm leading-snug text-text-soft">
+            <i
+              className={cn(
+                "mt-1.5 size-2 shrink-0 rounded-full",
+                speaking ? "bg-success" : "bg-muted",
+              )}
+              aria-hidden="true"
+            />
+            <span>
+              <b className="font-semibold text-text">{messages.lesson.orbeName}:</b>{" "}
+              {lastOrbe?.text ?? t.boardEmpty}
+            </span>
+          </p>
         </section>
 
-        <aside className="flex min-w-0 flex-col gap-4">
+        <aside className="flex flex-col gap-[18px] lg:order-1 lg:min-h-0 lg:w-[318px] lg:shrink-0">
           {/* Orbe */}
           <section
             aria-label={messages.lesson.orbeName}
-            className="flex items-center gap-4 rounded-card border border-border bg-panel px-4 py-4"
+            className="relative flex h-[230px] items-start justify-center overflow-hidden rounded-card-lg border border-border bg-gradient-to-b from-panel-2 to-panel pt-3.5 lg:h-[min(384px,40dvh)] lg:shrink-0"
           >
-            <div
-              className={cn(
-                "grid shrink-0 place-items-center rounded-full p-1.5 transition-[box-shadow]",
-                speaking && !reducedMotion && "shadow-[0_0_0_5px_var(--color-border-strong)]",
-              )}
-            >
-              <Mascot
-                size={72}
-                alt=""
-                className={cn(speaking && !reducedMotion && "animate-pulse")}
-              />
-            </div>
-            <div className="flex min-w-0 flex-col items-start gap-1.5">
-              <p className="text-lg font-semibold text-text">{messages.lesson.orbeName}</p>
+            <Mascot
+              size={170}
+              alt=""
+              className={cn("lg:hidden", speaking && !reducedMotion && "animate-pulse")}
+            />
+            <Mascot
+              size={250}
+              alt=""
+              priority
+              className={cn("hidden lg:block", speaking && !reducedMotion && "animate-pulse")}
+            />
+            <div className="absolute inset-x-[18px] bottom-3.5 flex items-end justify-between gap-2">
+              <div>
+                <p className="text-2xl leading-tight font-semibold text-text">
+                  {messages.lesson.orbeName}
+                </p>
+                <p className="text-[13px] text-muted">{messages.lesson.orbeRole}</p>
+              </div>
               <StatePill state={call.agentState} />
             </div>
           </section>
 
           {/* Conversa */}
-          <section className="flex min-h-[260px] flex-1 flex-col gap-3 rounded-card border border-border bg-panel p-4">
-            <h2 className="text-sm font-semibold text-text">{t.transcriptTitle}</h2>
+          <section className="flex min-h-[240px] flex-1 flex-col gap-3 rounded-card-lg border border-border bg-panel p-[18px] lg:min-h-0">
+            <h2 className="px-1 text-[15px] font-semibold text-text">{t.transcriptTitle}</h2>
             <ol
               ref={listRef}
               aria-live="polite"
-              className="flex max-h-[40vh] flex-1 flex-col gap-2.5 overflow-y-auto pr-1"
+              className="flex max-h-[40vh] min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto pr-1 lg:max-h-none"
             >
               {call.lines.length === 0 && (
-                <li className="text-[14px] text-muted">{t.transcriptEmpty}</li>
+                <li className="px-1 text-[14px] text-muted">{t.transcriptEmpty}</li>
               )}
               {call.lines.map((line) => (
                 <li
@@ -243,20 +270,35 @@ function LiveCall({
         </aside>
       </main>
 
-      <div className="flex flex-wrap items-center justify-center gap-2">
-        <Pill
-          selected={call.micOn}
-          onClick={() => void call.toggleMic()}
-          aria-label={call.micOn ? t.micMute : t.micUnmute}
-          className="px-5"
+      {/* Controles da chamada (no celular, ficam sempre à mão) */}
+      <div className="sticky bottom-3 z-10 flex justify-center lg:static">
+        <div
+          role="toolbar"
+          aria-label={t.controls}
+          className="flex items-center gap-3.5 rounded-pill border border-border bg-panel px-4 py-2.5"
         >
-          {call.micOn ? (
-            <Mic className="size-4" aria-hidden="true" />
-          ) : (
-            <MicOff className="size-4" aria-hidden="true" />
-          )}
-          {call.micOn ? t.micOn : t.micOff}
-        </Pill>
+          <button
+            type="button"
+            onClick={() => void call.toggleMic()}
+            aria-pressed={call.micOn}
+            aria-label={call.micOn ? t.micMute : t.micUnmute}
+            className={cn(
+              "grid size-[60px] place-items-center rounded-full border transition-[background-color]",
+              call.micOn
+                ? "border-transparent bg-text text-bg"
+                : "border-border bg-panel-3 text-text",
+            )}
+          >
+            {call.micOn ? (
+              <Mic className="size-6" aria-hidden="true" />
+            ) : (
+              <MicOff className="size-6" aria-hidden="true" />
+            )}
+          </button>
+          <span className="pr-2 text-sm text-text-soft" aria-hidden="true">
+            {call.micOn ? t.micOn : t.micOff}
+          </span>
+        </div>
       </div>
     </div>
   );

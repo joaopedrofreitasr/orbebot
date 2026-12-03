@@ -98,6 +98,7 @@ export const messages = {
       speaking: "Falando",
     },
     transcriptTitle: "Conversa",
+    controls: "Controles da chamada",
     transcriptEmpty: "As falas aparecem aqui enquanto vocês conversam.",
     boardEmpty: "Peça uma explicação: o Orbe escreve na lousa enquanto fala.",
     you: "Você",

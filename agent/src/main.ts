@@ -30,6 +30,8 @@ export default defineAgent({
     }
 
     const session = new voice.AgentSession({
+      // Uma explicação pode ter vários trechos na lousa (e uma correção).
+      maxToolSteps: 6,
       stt: new inference.STT({ model: config.ORBE_STT, language: "pt-BR" }),
       // Sem temperature: os modelos Claude 5.x recusam (HTTP 400) parâmetros de amostragem.
       llm: new anthropic.LLM({ model: config.AI_MODEL_FAST, maxTokens: 600 }),
