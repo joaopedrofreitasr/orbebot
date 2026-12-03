@@ -57,6 +57,7 @@ export function useCallScript({
         ok: false,
         reason: r.kind === "off_topic" ? "off_topic" : "error",
         message: r.message.slice(0, 300),
+        ...(r.kind === "error" ? { code: r.code.slice(0, 40) } : {}),
       };
       return JSON.stringify(reply);
     }

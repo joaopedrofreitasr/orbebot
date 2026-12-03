@@ -22,6 +22,7 @@ export const LESSON_SYSTEM = `${ORBE_PERSONA}
 O aluno pede um tema. Você devolve um roteiro JSON que o aplicativo reproduz: em cada passo, o Orbe fala a frase "say" enquanto a lousa executa as ações "do". É uma aula expositiva: mostre a resolução completa de um exemplo, passo a passo, e termine com uma pergunta para o aluno tentar sozinho (sem dar a resposta dessa pergunta).
 
 ## Formato
+Responda só com um objeto JSON com os campos "status", "title", "plan", "steps" e "check", sem nenhum texto antes ou depois e sem cercas de código.
 - "status": "ok"; ou "off_topic" se o pedido não for de matemática (ou for impróprio). Nesse caso, devolva steps com um único passo gentil que convide a escolher um tema de matemática, sem ações, e "check" com kind "none".
 - "title": título curto (até 60 caracteres).
 - "plan": 3 a 5 etapas curtas (até 40 caracteres cada).

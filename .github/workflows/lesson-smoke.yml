@@ -9,6 +9,10 @@ on:
     paths:
       - tests/smoke/**
       - .github/workflows/lesson-smoke.yml
+      - lib/ai/client.ts
+      - lib/ai/lesson.ts
+      - lib/ai/lesson-format.ts
+      - lib/ai/personas.ts
 
 jobs:
   smoke:

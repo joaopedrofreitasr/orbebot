@@ -16,7 +16,7 @@ import {
   createBoardTool,
   mergeLessonPlan,
 } from "./board.js";
-import { CALL_REQUEST_EXTRAS, callToolChoice, safeToolArgs } from "./claude-request.js";
+import { callRequestExtras, callToolChoice, safeToolArgs } from "./claude-request.js";
 import { AGENT_NAME, loadConfig, parseCallMetadata } from "./config.js";
 import { callInstructions, greetingInstructions, TIME_UP_INSTRUCTIONS } from "./persona.js";
 import { isNoiseTranscript } from "./turns.js";
@@ -49,7 +49,7 @@ class OrbeLLM extends anthropic.LLM {
       // O tool_choice vai pronto nos extras (o plugin não o sobrescreve sem toolChoice).
       extraKwargs: {
         ...extraKwargs,
-        ...CALL_REQUEST_EXTRAS,
+        ...callRequestExtras(this.model),
         tool_choice: callToolChoice(toolChoice),
       },
     });
@@ -108,7 +108,7 @@ export default defineAgent({
       // 2000 tokens: um pedido grande à lousa (figura + contas) não pode ser cortado no meio.
       // parallelToolCalls indefinido: o tool_choice é montado em OrbeLLM.
       llm: new OrbeLLM({
-        model: config.AI_MODEL_FAST,
+        model: config.AI_MODEL_CALL,
         maxTokens: 2000,
         parallelToolCalls: undefined,
       }),
@@ -154,6 +154,7 @@ export default defineAgent({
         await handle.waitForPlayout();
         return { interrupted: handle.interrupted };
       },
+      (issue) => logger.warn(`aula com roteiro: ${issue}`),
     );
     ctx.addShutdownCallback(async () => {
       lesson.stopped = true;
@@ -191,7 +192,7 @@ export default defineAgent({
       const row = buildUsageRow({
         userId: student.identity,
         schoolId: meta.schoolId,
-        fallbackModel: config.AI_MODEL_FAST,
+        fallbackModel: config.AI_MODEL_CALL,
         modelUsage: session.usage.modelUsage,
         durationSeconds: (Date.now() - startedAt) / 1000,
       });

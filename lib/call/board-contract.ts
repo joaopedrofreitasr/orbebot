@@ -54,7 +54,7 @@ export const lessonStepRequestSchema = z.object({ index: z.number().int().min(0)
 
 export type LessonPrepareReply =
   | { ok: true; title: string; plan: string[]; steps: number }
-  | { ok: false; reason: "off_topic" | "error"; message: string };
+  | { ok: false; reason: "off_topic" | "error"; message: string; code?: string };
 
 export type LessonStepReply = { ok: true; say: string } | { ok: false };
 

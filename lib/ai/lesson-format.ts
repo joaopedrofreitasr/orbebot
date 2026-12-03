@@ -5,148 +5,10 @@ import { mathCheckSchema, type MathCheck } from "@/lib/math/verify";
 
 /**
  * Formato da resposta do Claude para a aula: roteiro (PRD §6) + "status" + "check".
- * O JSON Schema abaixo vai na saída estruturada (garante a forma); a validação
- * de verdade (limites, coerência das marcas, gráfico) é a do Zod, depois.
+ * Sem saída estruturada: a API recusa o JSON Schema completo da lousa ("compiled
+ * grammar is too large"). O formato vai no prompt e a validação é a do Zod
+ * (com uma nova tentativa explicando o erro).
  */
-
-const str = { type: "string" } as const;
-/** Todos os elementos de figura (a validação por tipo de figura é a do Zod). */
-const ALL_ELEMENTS = [...new Set(Object.values(FIGURE_ELEMENTS).flat())];
-const num = { type: "number" } as const;
-
-function action(type: string, props: Record<string, unknown> = {}, required: string[] = []) {
-  return {
-    type: "object",
-    properties: { type: { const: type }, ...props },
-    required: ["type", ...required],
-    additionalProperties: false,
-  };
-}
-
-export const LESSON_JSON_SCHEMA: Record<string, unknown> = {
-  type: "object",
-  properties: {
-    status: { enum: ["ok", "off_topic"] },
-    title: str,
-    plan: { type: "array", items: str },
-    steps: {
-      type: "array",
-      items: {
-        type: "object",
-        properties: {
-          say: str,
-          plan_index: { type: "integer" },
-          do: {
-            type: "array",
-            items: {
-              anyOf: [
-                action("title", { text: str }, ["text"]),
-                action("text", { text: str }, ["text"]),
-                action("example", { text: str }, ["text"]),
-                action("write", { latex: str, emphasis: { type: "boolean" } }, ["latex"]),
-                action("highlight", { target: str, color: { enum: ["amber", "coral", "mint"] } }, [
-                  "target",
-                ]),
-                action("strike", { target: str }, ["target"]),
-                action("annotate", { text: str }, ["text"]),
-                action("plot", { fn: str, xmin: num, xmax: num, ymin: num, ymax: num }, ["fn"]),
-                action("point", { x: num, y: num, text: str }, ["x", "y"]),
-                action(
-                  "triangle",
-                  {
-                    a: num,
-                    b: num,
-                    labels: {
-                      type: "object",
-                      properties: { a: str, b: str, c: str },
-                      additionalProperties: false,
-                    },
-                  },
-                  ["a", "b"],
-                ),
-                action("label", { target: { enum: ["a", "b", "c"] }, text: str }, [
-                  "target",
-                  "text",
-                ]),
-                // Figura "achatada": tudo obrigatório (a saída estruturada aceita no
-                // máximo 24 parâmetros opcionais no total). Vira o formato da lousa
-                // em normalizeFigures, antes da validação.
-                action(
-                  "figure",
-                  {
-                    kind: { enum: [...FIGURE_KINDS] },
-                    measures: {
-                      type: "array",
-                      items: {
-                        type: "object",
-                        properties: { name: { enum: [...FIGURE_FIELDS_ALL] }, value: num },
-                        required: ["name", "value"],
-                        additionalProperties: false,
-                      },
-                    },
-                    labels: {
-                      type: "array",
-                      items: {
-                        type: "object",
-                        properties: { element: { enum: ALL_ELEMENTS }, text: str },
-                        required: ["element", "text"],
-                        additionalProperties: false,
-                      },
-                    },
-                  },
-                  ["kind", "measures", "labels"],
-                ),
-                action(
-                  "reveal",
-                  {
-                    element: { enum: ALL_ELEMENTS },
-                    text: str,
-                    color: { enum: ["amber", "coral", "mint"] },
-                  },
-                  ["element", "text", "color"],
-                ),
-                action("clear"),
-                action("pause", { ms: { type: "integer" } }),
-              ],
-            },
-          },
-        },
-        required: ["say", "plan_index", "do"],
-        additionalProperties: false,
-      },
-    },
-    check: {
-      type: "object",
-      properties: {
-        variable: { anyOf: [str, { type: "null" }] },
-        solutions: { type: "array", items: num },
-        values: {
-          type: "array",
-          items: {
-            type: "object",
-            properties: { name: str, value: num },
-            required: ["name", "value"],
-            additionalProperties: false,
-          },
-        },
-        final: {
-          type: "object",
-          properties: {
-            kind: { enum: ["solve", "identity", "value", "none"] },
-            latex: str,
-            value: { anyOf: [num, { type: "null" }] },
-          },
-          required: ["kind", "latex", "value"],
-          additionalProperties: false,
-        },
-      },
-      required: ["variable", "solutions", "values", "final"],
-      additionalProperties: false,
-    },
-  },
-  required: ["status", "title", "plan", "steps", "check"],
-  additionalProperties: false,
-};
 
 const envelope = z.object({
   status: z.enum(["ok", "off_topic"]),
@@ -167,7 +29,7 @@ export type ParsedLesson =
 export function parseLessonResponse(text: string): ParsedLesson {
   let data: unknown;
   try {
-    data = JSON.parse(text);
+    data = JSON.parse(extractJson(text));
   } catch {
     return { ok: false, errors: ["A resposta não é um JSON válido."] };
   }
@@ -253,4 +115,14 @@ export function normalizeFigures(steps: unknown): unknown {
       }),
     };
   });
+}
+
+/**
+ * O JSON da resposta. O modelo às vezes cerca o JSON com ```json ou com uma
+ * frase; pegamos do primeiro "{" ao último "}".
+ */
+export function extractJson(text: string): string {
+  const start = text.indexOf("{");
+  const end = text.lastIndexOf("}");
+  return start >= 0 && end > start ? text.slice(start, end + 1) : text;
 }

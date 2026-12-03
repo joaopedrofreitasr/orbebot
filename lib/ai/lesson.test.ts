@@ -40,8 +40,8 @@ describe("generateLesson", () => {
     const r = await generateLesson(req, "claude-sonnet-5-5", d);
     expect(r).toMatchObject({ ok: true, status: "ok", attempts: 1 });
     expect(record).toHaveBeenCalledTimes(1);
-    // Saída estruturada e prompt fixo
-    expect(calls[0]?.jsonSchema).toBeDefined();
+    // Sem saída estruturada (a API recusa o schema da lousa: grande demais)
+    expect(calls[0]?.jsonSchema).toBeUndefined();
     expect(calls[0]?.messages[0]?.content).toContain('"""Equação do 1º grau"""');
   });
 
@@ -175,5 +175,14 @@ describe("normalizeFigures com exemplo", () => {
     ).toEqual([
       { say: "s", do: [{ type: "example" }, { type: "example", text: "Resolva $x = 1$." }] },
     ]);
+  });
+});
+
+describe("extractJson", () => {
+  it("tira cercas de código e frases em volta do JSON", async () => {
+    const { extractJson } = await import("./lesson-format");
+    expect(extractJson('```json\n{"a":1}\n```')).toBe('{"a":1}');
+    expect(extractJson('Aqui está: {"a":{"b":2}} pronto')).toBe('{"a":{"b":2}}');
+    expect(extractJson("sem json")).toBe("sem json");
   });
 });

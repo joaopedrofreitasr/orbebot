@@ -5,11 +5,11 @@ import { z } from "zod";
  * LIVEKIT_URL, LIVEKIT_API_KEY e LIVEKIT_API_SECRET são lidas pelo próprio SDK.
  */
 const envSchema = z.object({
-  // Mesmo ID de modelo do app (CLAUDE.md §5): a call usa o modelo rápido.
-  AI_MODEL_FAST: z
+  // Modelo que conversa na call (decisão do dono do produto, 2026-12-03: Sonnet).
+  AI_MODEL_CALL: z
     .string()
     .regex(/^claude-[a-z0-9-]+$/)
-    .default("claude-haiku-5-5"),
+    .default("claude-sonnet-5-5"),
   // Voz → texto. Formato "provedor/modelo" do LiveKit Inference.
   ORBE_STT: z.string().min(3).default("deepgram/nova-3"),
   // Texto → voz. Formato "provedor/modelo:voz" do LiveKit Inference.

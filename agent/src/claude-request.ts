@@ -16,8 +16,16 @@
  *    pedidos seguintes da aula. Ela vira "{}".
  */
 
-/** Campos extras de todo pedido da call. */
-export const CALL_REQUEST_EXTRAS = { thinking: { type: "disabled" } } as const;
+/**
+ * Campos extras de todo pedido da call: pensamento desligado.
+ * Cada modelo desliga de um jeito (a API recusa o jeito errado com HTTP 400):
+ * - Sonnet 5.5: "between_tools" ("disabled" dá erro 400);
+ * - Haiku 5.5 e outros: "disabled".
+ */
+export function callRequestExtras(model: string): Record<string, unknown> {
+  if (/^claude-sonnet-5-5/.test(model)) return { thinking: { type: "between_tools" } };
+  return { thinking: { type: "disabled" } };
+}
 
 /**
  * tool_choice da Anthropic para a escolha pedida pelo LiveKit.

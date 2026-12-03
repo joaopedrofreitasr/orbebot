@@ -25,7 +25,12 @@ const prepareReplySchema = z.union([
     plan: z.array(z.string()),
     steps: z.number().int().min(1),
   }),
-  z.object({ ok: z.literal(false), reason: z.string(), message: z.string() }),
+  z.object({
+    ok: z.literal(false),
+    reason: z.string(),
+    message: z.string(),
+    code: z.string().optional(),
+  }),
 ]);
 
 const stepReplySchema = z.union([
@@ -59,6 +64,8 @@ export class ScriptedLesson {
   constructor(
     private readonly rpc: LessonRpc,
     private readonly speak: Speak,
+    /** Registra falhas só com códigos (nunca o que foi dito). */
+    private readonly report: (issue: string) => void = () => undefined,
   ) {}
 
   get active(): boolean {
@@ -74,14 +81,18 @@ export class ScriptedLesson {
         JSON.stringify({ topic: topic.trim().slice(0, 200) }),
         LESSON_PREPARE_TIMEOUT_MS,
       );
-    } catch {
+    } catch (err) {
+      const code = (err as { code?: unknown }).code;
+      this.report(`preparar: falha no RPC (${typeof code === "number" ? code : "?"})`);
       return "Não consegui preparar a aula agora. Peça desculpas em uma frase e explique o conteúdo você mesmo, usando a ferramenta lousa.";
     }
     const reply = prepareReplySchema.safeParse(parseJson(raw));
     if (!reply.success) {
+      this.report("preparar: resposta inválida do navegador");
       return "Não consegui preparar a aula agora. Peça desculpas em uma frase e explique o conteúdo você mesmo, usando a ferramenta lousa.";
     }
     if (!reply.data.ok) {
+      this.report(`preparar: ${reply.data.reason} (${reply.data.code ?? "?"})`);
       if (reply.data.reason === "off_topic") {
         return `Esse tema não é de matemática. Diga isso com gentileza e convide o aluno a escolher um tema de matemática. (${reply.data.message})`;
       }

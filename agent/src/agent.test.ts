@@ -2,24 +2,24 @@ import { describe, expect, it } from "vitest";
 import { loadConfig, parseCallMetadata } from "./config";
 import { callInstructions, ORBE_PERSONA } from "./persona";
 import { buildUsageRow } from "./usage";
-import { CALL_REQUEST_EXTRAS, callToolChoice, safeToolArgs } from "./claude-request";
+import { callRequestExtras, callToolChoice, safeToolArgs } from "./claude-request";
 
 const SCHOOL = "7b0a7f9e-3c1d-4e8a-9b2f-1a2b3c4d5e6f";
 
 describe("loadConfig", () => {
   it("usa os padrões quando nada está definido", () => {
     const c = loadConfig({});
-    expect(c.AI_MODEL_FAST).toBe("claude-haiku-5-5");
+    expect(c.AI_MODEL_CALL).toBe("claude-sonnet-5-5");
     expect(c.ORBE_CALL_MAX_MINUTES).toBe(20);
     expect(c.SUPABASE_URL).toBeUndefined();
   });
 
   it("variável vazia conta como ausente", () => {
-    expect(loadConfig({ AI_MODEL_FAST: "  " }).AI_MODEL_FAST).toBe("claude-haiku-5-5");
+    expect(loadConfig({ AI_MODEL_CALL: "  " }).AI_MODEL_CALL).toBe("claude-sonnet-5-5");
   });
 
   it("recusa modelo fora do padrão", () => {
-    expect(() => loadConfig({ AI_MODEL_FAST: "gpt-4" })).toThrow();
+    expect(() => loadConfig({ AI_MODEL_CALL: "gpt-4" })).toThrow();
   });
 });
 
@@ -230,8 +230,10 @@ describe("fala mais devagar", () => {
 });
 
 describe("pedido ao Claude na call (Orbe mudo)", () => {
-  it("desliga o pensamento do modelo (a API recusava a volta da lousa)", () => {
-    expect(CALL_REQUEST_EXTRAS).toEqual({ thinking: { type: "disabled" } });
+  it("desliga o pensamento do jeito que cada modelo aceita", () => {
+    // Sonnet 5.5 recusa "disabled" (HTTP 400); o Haiku 5.5 recusa "between_tools".
+    expect(callRequestExtras("claude-sonnet-5-5")).toEqual({ thinking: { type: "between_tools" } });
+    expect(callRequestExtras("claude-haiku-5-5")).toEqual({ thinking: { type: "disabled" } });
   });
 
   it("mantém as ferramentas com tool_choice none e uma lousa por vez", () => {

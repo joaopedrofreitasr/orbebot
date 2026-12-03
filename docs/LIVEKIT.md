@@ -6,7 +6,7 @@ A call com o Orbe tem três peças:
 |---|---|---|
 | Site (`/aula`) | Vercel | Tela da call. Pede o "ingresso" em `POST /api/orbe/call` |
 | Sala de voz | LiveKit Cloud | Leva o áudio entre o aluno e o Orbe |
-| Agente Orbe (`/agent`) | LiveKit Cloud | Ouve (voz → texto), pensa (Claude Haiku) e fala (texto → voz), em pt-BR |
+| Agente Orbe (`/agent`) | LiveKit Cloud | Ouve (voz → texto), pensa (Claude Sonnet) e fala (texto → voz), em pt-BR |
 
 ## 1. Projeto no LiveKit Cloud
 1. Crie uma conta em https://cloud.livekit.io (plano gratuito "Build").
@@ -48,7 +48,7 @@ Ela adiciona a função `call` e a coluna `audio_seconds` em `ai_usage`.
 ## Ajustes do agente (segredos opcionais no LiveKit Cloud)
 | Variável | Padrão | Para quê |
 |---|---|---|
-| `AI_MODEL_FAST` | `claude-haiku-5-5` | Modelo do Claude na conversa |
+| `AI_MODEL_CALL` | `claude-sonnet-5-5` | Modelo do Claude na conversa (Haiku: `claude-haiku-5-5`, mais barato) |
 | `ORBE_TTS` | `google/gemini-3.8-flash-lite-tts:Charon` | Voz do Orbe (`provedor/modelo:voz`) |
 | `ORBE_TTS_FALLBACK` | `inworld/inworld-tts-1.5-mini:Heitor,inworld/inworld-tts-2:Heitor` | Vozes reserva, em ordem (separadas por vírgula) |
 | `ORBE_TTS_SPEED` | `0.85` | Velocidade da fala (1 = normal; menor = mais devagar) |

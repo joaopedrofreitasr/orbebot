@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import type { LessonScript } from "@/components/whiteboard/schema";
 import { describeIssues, verifyLesson } from "@/lib/math/verify";
 import { AiError, usageOf, type CallInput, type CallResult, type ChatMessage } from "./client";
-import { LESSON_JSON_SCHEMA, parseLessonResponse } from "./lesson-format";
+import { parseLessonResponse } from "./lesson-format";
 import { LESSON_SYSTEM } from "./personas";
 import type { TokenUsage } from "./pricing";
 
@@ -72,7 +72,6 @@ export async function generateLesson(
         messages,
         maxTokens: 16_000,
         effort: "medium",
-        jsonSchema: LESSON_JSON_SCHEMA,
       });
     } catch (err) {
       const spent = usageOf(err);

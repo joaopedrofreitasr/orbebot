@@ -16,7 +16,7 @@ const lessonResponse = z.union([
 export type LessonFetch =
   | { kind: "lesson"; script: LessonScript; cached: boolean; degraded: boolean }
   | { kind: "off_topic"; message: string }
-  | { kind: "error"; message: string };
+  | { kind: "error"; message: string; code: string };
 
 /**
  * Roteiro da aula (POST /api/orbe/lesson): do cache do aluno ou gerado pelo
@@ -32,12 +32,13 @@ export async function fetchLessonScript(topic: string): Promise<LessonFetch> {
     });
     body = await res.json();
   } catch {
-    return { kind: "error", message: messages.lesson.networkError };
+    return { kind: "error", message: messages.lesson.networkError, code: "network" };
   }
   const parsed = lessonResponse.safeParse(body);
-  if (!parsed.success) return { kind: "error", message: messages.ai.errors.failed };
+  if (!parsed.success)
+    return { kind: "error", message: messages.ai.errors.failed, code: "bad_reply" };
   const data = parsed.data;
-  if ("error" in data) return { kind: "error", message: data.error.message };
+  if ("error" in data) return { kind: "error", message: data.error.message, code: data.error.code };
   if ("offTopic" in data) return { kind: "off_topic", message: data.message };
   return {
     kind: "lesson",
