@@ -96,8 +96,8 @@ export default defineAgent({
     let turns = 0;
 
     const session = new voice.AgentSession({
-      // Uma explicação pode ter vários trechos na lousa (e uma correção).
-      maxToolSteps: 6,
+      // Uma explicação tem vários trechos na lousa, um de cada vez (e alguma correção).
+      maxToolSteps: 14,
       // Um som curto (respiração, "hum", eco) não interrompe o Orbe: para cortar a
       // fala ou a resposta que ele está preparando, o aluno precisa dizer 2+ palavras.
       // Sem isso, o ruído cancelava a resposta e o Orbe ficava mudo.
@@ -192,16 +192,19 @@ export default defineAgent({
       instructions: callInstructions(meta.grade),
       tools: {
         // Lousa: o pedido vai para o navegador do aluno, que confere no servidor e desenha.
-        lousa: createBoardTool(async (payload) => {
-          const me = ctx.room.localParticipant;
-          if (!me) throw new Error("sem conexão com a sala");
-          return me.performRpc({
-            destinationIdentity: student.identity,
-            method: CALL_BOARD_RPC,
-            payload,
-            responseTimeout: BOARD_RPC_TIMEOUT_MS,
-          });
-        }, publishPlan),
+        lousa: createBoardTool(
+          async (payload) => {
+            const me = ctx.room.localParticipant;
+            if (!me) throw new Error("sem conexão com a sala");
+            return me.performRpc({
+              destinationIdentity: student.identity,
+              method: CALL_BOARD_RPC,
+              payload,
+              responseTimeout: BOARD_RPC_TIMEOUT_MS,
+            });
+          },
+          { onPlan: publishPlan, current: () => plan },
+        ),
       },
     });
 

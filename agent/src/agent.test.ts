@@ -299,11 +299,12 @@ describe("lousa tolerante a deslizes do modelo", () => {
         { type: "clear" },
       ]),
     });
-    expect(r).toEqual({
+    expect(r).toMatchObject({
       ok: true,
       args: { actions: [{ type: "clear" }] },
       plan: { steps: ["A", "B"], current: 1 },
       dropped: ["foo"],
+      cut: 0,
     });
   });
 
@@ -311,5 +312,36 @@ describe("lousa tolerante a deslizes do modelo", () => {
     const { normalizeBoardArgs } = await import("./board");
     const r = normalizeBoardArgs({ actions: [{ type: "write" }] });
     expect(r).toEqual({ ok: false, error: 'ação 1 ("write") com campos errados ou faltando.' });
+  });
+});
+
+describe("lousa no ritmo da fala", () => {
+  it("aula inteira num pedido só: aparece a primeira parte e o resto fica para depois", async () => {
+    const { normalizeBoardArgs, MAX_ACTIONS_PER_CALL } = await import("./board");
+    const lines = Array.from({ length: 9 }, (_, i) => ({ type: "write", latex: `x = ${i}` }));
+    const r = normalizeBoardArgs({ actions: lines });
+    expect(r.ok && r.args?.actions).toHaveLength(MAX_ACTIONS_PER_CALL);
+    expect(r.ok && r.cut).toBe(9 - MAX_ACTIONS_PER_CALL);
+  });
+
+  it("diz qual é o próximo passo do plano (ou que falta o resto)", async () => {
+    const { nextHint } = await import("./board");
+    const plan = { steps: ["Forma geral", "Bhaskara", "Exemplo resolvido"], current: 0 };
+    expect(nextHint(0, plan)).toContain('"Bhaskara"');
+    expect(nextHint(0, plan)).toContain('"current": 1');
+    expect(nextHint(0, { ...plan, current: 2 })).toContain("último passo");
+    expect(nextHint(4, plan)).toContain("faltaram 4");
+    expect(nextHint(0, null)).toBe("");
+  });
+
+  it("depois de escrever, explica só o que apareceu", async () => {
+    const { describeBoardResult } = await import("./board");
+    const msg = describeBoardResult('{"ok":true}', "PRÓXIMO");
+    expect(msg).toContain("só o que acabou de aparecer");
+    expect(msg).toContain("PRÓXIMO");
+  });
+
+  it("o Orbe é instruído a nunca mandar a aula inteira de uma vez", () => {
+    expect(callInstructions(1)).toContain("Nunca mande a aula inteira de uma vez");
   });
 });

@@ -15,6 +15,12 @@ import { FIGURE_KINDS, MAX_PLAN_STEPS } from "./board-contract.js";
 
 export { ACTION_TYPES, ATTR_LESSON_PLAN, CALL_BOARD_RPC } from "./board-contract.js";
 
+/**
+ * Ações por chamada. Pouco de cada vez para a lousa andar junto com a fala: com
+ * 10, o Orbe mandava a aula inteira de uma vez e falava tudo depois (desincronizado).
+ */
+export const MAX_ACTIONS_PER_CALL = 5;
+
 /** Tempo para o navegador conferir no servidor e responder. */
 export const BOARD_RPC_TIMEOUT_MS = 8_000;
 
@@ -121,7 +127,13 @@ const action = z.union([
 export const DESCRIBED_ACTION_TYPES = action.options.map((o) => o.shape.type.value);
 
 export const boardToolParameters = z.object({
-  actions: z.array(action).min(1).max(10).describe("De 1 a 10 ações, executadas em ordem."),
+  actions: z
+    .array(action)
+    .min(1)
+    .max(MAX_ACTIONS_PER_CALL)
+    .describe(
+      `De 1 a ${MAX_ACTIONS_PER_CALL} ações, executadas em ordem: só a parte que você vai explicar agora.`,
+    ),
   check: z
     .object({
       variable: z.string().nullable().describe('Incógnita das contas (ex.: "x"), ou null.'),
@@ -159,7 +171,7 @@ export const BOARD_UNAVAILABLE =
   "A lousa não está disponível agora. Continue explicando só por voz, sem citar a lousa.";
 
 /** Traduz a resposta do navegador num texto curto para o Claude. */
-export function describeBoardResult(raw: string): string {
+export function describeBoardResult(raw: string, next = ""): string {
   let data: unknown;
   try {
     data = JSON.parse(raw);
@@ -174,7 +186,7 @@ export function describeBoardResult(raw: string): string {
     .safeParse(data);
   if (!parsed.success) return BOARD_UNAVAILABLE;
   if (parsed.data.ok) {
-    return "Pronto: está aparecendo na lousa. Agora fale em voz a explicação do que apareceu, com calma e o porquê de cada passo, apontando para a lousa, sem ler o LaTeX símbolo por símbolo. Só depois de explicar, se o raciocínio ainda não acabou, chame a lousa de novo com o próximo passo.";
+    return `Pronto: está aparecendo na lousa agora. Explique em voz só o que acabou de aparecer, em 2 a 4 frases, com calma e o porquê, apontando para a lousa, sem ler o LaTeX símbolo por símbolo. Não fale de nada que ainda não está na lousa. ${next || "Se ainda há o que mostrar, chame a lousa com a próxima parte; se a explicação acabou, pare e espere o aluno."}`;
   }
   const errors = parsed.data.errors.slice(0, 5).join("\n");
   return `A lousa recusou e nada apareceu. Corrija e chame a lousa de novo (uma vez); se não der, explique só por voz.\n${errors}`;
@@ -198,7 +210,14 @@ export function mergeLessonPlan(
 }
 
 type NormalizedArgs =
-  | { ok: true; args: BoardToolArgs | null; plan: LessonPlanUpdate | null; dropped: string[] }
+  | {
+      ok: true;
+      args: BoardToolArgs | null;
+      plan: LessonPlanUpdate | null;
+      dropped: string[];
+      /** Ações que passaram do limite por chamada e ficaram de fora. */
+      cut: number;
+    }
   | { ok: false; error: string };
 
 const KNOWN_TYPES = new Set<string>(DESCRIBED_ACTION_TYPES);
@@ -253,13 +272,15 @@ export function normalizeBoardArgs(raw: unknown): NormalizedArgs {
     actions.push(item);
   }
 
-  if (actions.length === 0) return { ok: true, args: null, plan, dropped };
+  if (actions.length === 0) return { ok: true, args: null, plan, dropped, cut: 0 };
 
+  // Aula inteira num pedido só: aparece a primeira parte; o Orbe manda o resto depois.
+  const cut = Math.max(0, actions.length - MAX_ACTIONS_PER_CALL);
   const parsed = boardToolParameters.safeParse({
-    actions: actions.slice(0, 10),
+    actions: actions.slice(0, MAX_ACTIONS_PER_CALL),
     check: raw.check ?? undefined,
   });
-  if (parsed.success) return { ok: true, args: parsed.data, plan, dropped };
+  if (parsed.success) return { ok: true, args: parsed.data, plan, dropped, cut };
 
   const problems = new Set<string>();
   for (const issue of parsed.error.issues) {
@@ -278,6 +299,20 @@ export function normalizeBoardArgs(raw: unknown): NormalizedArgs {
   return { ok: false, error: [...problems].join(" ") };
 }
 
+/** O que o Orbe faz depois de explicar o que apareceu: o resto cortado ou o próximo passo do plano. */
+export function nextHint(cut: number, plan: { steps: string[]; current: number } | null): string {
+  if (cut > 0) {
+    return `Só as primeiras ${MAX_ACTIONS_PER_CALL} ações apareceram (faltaram ${cut}). Explique essas e depois mande o resto numa nova chamada da lousa, em partes de até ${MAX_ACTIONS_PER_CALL}.`;
+  }
+  if (!plan) return "";
+  const step = plan.steps[plan.current];
+  const following = plan.steps[plan.current + 1];
+  if (!following) {
+    return `Vocês estão no último passo do plano ("${step}"). Se ainda há o que mostrar dele, chame a lousa com a próxima parte; se acabou, pare e espere o aluno.`;
+  }
+  return `Depois de explicar, chame a lousa com a próxima parte de "${step}" ou, se ele acabou, com o próximo passo do plano, "${following}" (mande "plan": {"current": ${plan.current + 1}}). Se a coluna já estiver cheia, comece o passo novo com "clear" e "title".`;
+}
+
 /** Lista curta dos tipos válidos, para o Orbe corrigir um pedido recusado. */
 const VALID_TYPES_HINT = `Tipos válidos de ação: ${DESCRIBED_ACTION_TYPES.join(", ")}. O plano da aula vai no campo "plan", fora de "actions".`;
 
@@ -290,7 +325,11 @@ const BOARD_TOOL_SCHEMA = llm.toJsonSchema(boardToolParameters, false);
  */
 export function createBoardTool(
   send: (payload: string) => Promise<string>,
-  onPlan?: (plan: LessonPlanUpdate) => void,
+  plan?: {
+    onPlan: (plan: LessonPlanUpdate) => void;
+    /** Plano atual (depois de aplicar a atualização), para dizer qual é o próximo passo. */
+    current: () => { steps: string[]; current: number } | null;
+  },
 ) {
   return llm.tool({
     description:
@@ -301,7 +340,7 @@ export function createBoardTool(
       if (!norm.ok) {
         return `A lousa recusou e nada apareceu: ${norm.error} ${VALID_TYPES_HINT} Corrija e chame a lousa de novo.`;
       }
-      if (norm.plan) onPlan?.(norm.plan);
+      if (norm.plan) plan?.onPlan(norm.plan);
       if (!norm.args) {
         return norm.plan
           ? "Plano da aula atualizado. Siga a explicação."
@@ -312,7 +351,8 @@ export function createBoardTool(
           ? ` (Ignorei ações de tipo desconhecido: ${norm.dropped.slice(0, 3).join(", ")}. ${VALID_TYPES_HINT})`
           : "";
       try {
-        return describeBoardResult(await send(JSON.stringify(norm.args))) + note;
+        const next = nextHint(norm.cut, plan?.current() ?? null);
+        return describeBoardResult(await send(JSON.stringify(norm.args)), next) + note;
       } catch {
         return BOARD_UNAVAILABLE;
       }
