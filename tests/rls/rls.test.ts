@@ -478,6 +478,45 @@ describe("regras específicas", () => {
     });
   });
 
+  test("catálogo de aulas: aluno lê só o publicado da escola e não grava", async (db) => {
+    await setup(db);
+    await db.asService(async () => {
+      const school = await one<string>(
+        db.query("select school_id from profiles where id = $1", [A]),
+        "school_id",
+      );
+      const other = await one<string>(
+        db.query("insert into schools (name, slug) values ('Outra', 'outra') returning id"),
+      );
+      for (const [schoolId, slug, status] of [
+        [school, "publicada", "published"],
+        [school, "rascunho", "draft"],
+        [other, "de-outra-escola", "published"],
+      ] as const) {
+        await db.query(
+          `insert into catalog_lessons (school_id, slug, track, grade, title, script, status, model)
+           values ($1, $2, 'algebra', 1, 'Aula', '{"steps":[]}', $3, 'modelo')`,
+          [schoolId, slug, status],
+        );
+      }
+    });
+    await db.as(A, async () => {
+      const rows = await db.query<{ slug: string }>("select slug from catalog_lessons");
+      expect(rows.map((r) => r.slug)).toEqual(["publicada"]);
+      expect(
+        await db.error(
+          `insert into catalog_lessons (school_id, slug, track, grade, title, script, model)
+           values (public.current_school_id(), 'minha', 'algebra', 1, 'x', '{}', 'm')`,
+        ),
+      ).toMatch(/row-level security/);
+      expect((await db.query("update catalog_lessons set title = 'x' returning 1")).length).toBe(0);
+      expect((await db.query("delete from catalog_lessons returning 1")).length).toBe(0);
+    });
+    await db.asAnon(async () => {
+      expect(await count(db, "select 1 from catalog_lessons")).toBe(0);
+    });
+  });
+
   test("excluir a conta apaga todos os dados do aluno (LGPD)", async (db) => {
     await setup(db);
     await db.query("delete from auth.users where id = $1", [A]);
