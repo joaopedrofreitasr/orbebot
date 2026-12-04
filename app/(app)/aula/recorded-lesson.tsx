@@ -4,6 +4,7 @@ import { FileText, Layers, ListChecks } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useMemo, useState } from "react";
 import { claimLessonPack, type LessonPack } from "@/lib/catalog/actions";
+import { pickClosing, withClosing } from "@/lib/catalog/closings";
 import type { CatalogLesson } from "@/lib/catalog/server";
 import { messages } from "@/lib/i18n/pt-BR";
 import { BrowserVoice } from "@/lib/voice/browser-voice";
@@ -25,44 +26,36 @@ export function RecordedLesson({
   onRaiseHand: () => void;
   onEnd: () => void;
 }) {
+  // O "Sua vez" anuncia o material preparado (frase sorteada, gravada com a voz do Orbe).
+  const [script] = useState(() => withClosing(lesson.script, pickClosing()));
   const voice = useMemo(
     () => new RecordedVoice([...lesson.clips, ...lesson.closings], new BrowserVoice()),
     [lesson.clips, lesson.closings],
   );
   const [pack, setPack] = useState<LessonPack | "loading" | null>(null);
-  const [closing, setClosing] = useState<string | null>(null);
 
   const onFinished = useCallback(() => {
     setPack("loading");
     void claimLessonPack(lesson.slug)
       .catch((): LessonPack => ({ ok: false }))
-      .then((p) => {
-        setPack(p);
-        // Só anuncia o material quando ele está mesmo pronto.
-        const all = p.ok && p.deckId && p.setId && p.materialId;
-        const lines = lesson.closings;
-        if (all && lines.length) {
-          setClosing(lines[Math.floor(Math.random() * lines.length)]?.text ?? null);
-        }
-      });
-  }, [lesson.slug, lesson.closings]);
+      .then(setPack);
+  }, [lesson.slug]);
 
   return (
     <LiveLesson
-      script={lesson.script}
+      script={script}
       notice={null}
       voice={voice}
       label={messages.lesson.recorded}
       onRaiseHand={onRaiseHand}
       onEnd={onEnd}
       onFinished={onFinished}
-      closing={closing}
       afterEnd={<PackPanel pack={pack} />}
     />
   );
 }
 
-function PackPanel({ pack }: { pack: LessonPack | "loading" | null }) {
+export function PackPanel({ pack }: { pack: LessonPack | "loading" | null }) {
   if (!pack) return null;
   if (pack === "loading") {
     return (

@@ -31,6 +31,7 @@ import type { LessonPlan } from "@/lib/call/board-contract";
 import { messages } from "@/lib/i18n/pt-BR";
 import { cn } from "@/lib/utils";
 import { LessonHeader } from "./live-lesson";
+import { PackPanel } from "./recorded-lesson";
 
 const t = messages.call;
 
@@ -177,6 +178,8 @@ export function CallLesson({
               <b className="font-semibold text-text">{messages.lesson.orbeName}:</b> {caption}
             </span>
           </p>
+          {/* Material da aula pronta (copiado no "Sua vez") */}
+          <PackPanel pack={script.pack} />
         </section>
 
         <aside className="flex flex-col gap-[18px] lg:order-1 lg:min-h-0 lg:w-[300px] lg:shrink-0">

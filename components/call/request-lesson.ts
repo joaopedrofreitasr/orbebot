@@ -8,13 +8,24 @@ const lessonResponse = z.union([
     lesson: z.object({ id: z.string().nullable(), script: lessonScriptSchema }),
     cached: z.boolean(),
     degraded: z.boolean().optional(),
+    catalogSlug: z
+      .string()
+      .regex(/^[a-z0-9-]{2,60}$/)
+      .optional(),
   }),
   z.object({ offTopic: z.literal(true), message: z.string() }),
   z.object({ error: z.object({ code: z.string(), message: z.string() }) }),
 ]);
 
 export type LessonFetch =
-  | { kind: "lesson"; script: LessonScript; cached: boolean; degraded: boolean }
+  | {
+      kind: "lesson";
+      script: LessonScript;
+      cached: boolean;
+      degraded: boolean;
+      /** Aula pronta do catálogo (tem pacote pós-aula). */
+      catalogSlug: string | null;
+    }
   | { kind: "off_topic"; message: string }
   | { kind: "error"; message: string; code: string };
 
@@ -45,5 +56,6 @@ export async function fetchLessonScript(topic: string): Promise<LessonFetch> {
     script: data.lesson.script,
     cached: data.cached,
     degraded: data.degraded ?? false,
+    catalogSlug: data.catalogSlug ?? null,
   };
 }

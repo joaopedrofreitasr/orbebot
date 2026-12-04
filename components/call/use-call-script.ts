@@ -9,6 +9,8 @@ import {
   lessonStepRequestSchema,
 } from "@/lib/call/board-contract";
 import type { BoardAction } from "@/components/whiteboard/schema";
+import { claimLessonPack, type LessonPack } from "@/lib/catalog/actions";
+import { pickClosing, withClosing } from "@/lib/catalog/closings";
 import { fetchLessonScript } from "./request-lesson";
 
 export type ScriptStatus =
@@ -38,6 +40,9 @@ export function useCallScript({
   const [currentStep, setCurrentStep] = useState(-1);
   const script = useRef<LessonScript | null>(null);
   const [scriptState, setScriptState] = useState<LessonScript | null>(null);
+  /** Aula pronta em andamento: no "Sua vez" o material dela vai para o aluno. */
+  const catalogSlug = useRef<string | null>(null);
+  const [pack, setPack] = useState<LessonPack | "loading" | null>(null);
 
   const prepare = useCallback(async (payload: string): Promise<string> => {
     const req = lessonPrepareRequestSchema.safeParse(parse(payload));
@@ -61,8 +66,12 @@ export function useCallScript({
       };
       return JSON.stringify(reply);
     }
-    script.current = r.script;
-    setScriptState(r.script);
+    // Aula pronta: o "Sua vez" anuncia o material preparado.
+    const ready = r.catalogSlug ? withClosing(r.script, pickClosing()) : r.script;
+    catalogSlug.current = r.catalogSlug;
+    setPack(null);
+    script.current = ready;
+    setScriptState(ready);
     setCurrentStep(-1);
     setStatus({ name: "ready", title: r.script.title });
     const reply: LessonPrepareReply = {
@@ -82,6 +91,15 @@ export function useCallScript({
         const reply: LessonStepReply = { ok: false };
         return JSON.stringify(reply);
       }
+      // Último passo de aula pronta: copia flashcards, questões e resumo para o aluno.
+      const slug = catalogSlug.current;
+      if (slug && req.data.index === (script.current?.steps.length ?? 0) - 1) {
+        catalogSlug.current = null;
+        setPack("loading");
+        void claimLessonPack(slug)
+          .catch((): LessonPack => ({ ok: false }))
+          .then(setPack);
+      }
       await playStep(s.do);
       setCurrentStep(req.data.index);
       const reply: LessonStepReply = { ok: true, say: s.say };
@@ -92,8 +110,10 @@ export function useCallScript({
 
   const reset = useCallback(() => {
     script.current = null;
+    catalogSlug.current = null;
     setScriptState(null);
     setCurrentStep(-1);
+    setPack(null);
     setStatus({ name: "idle" });
   }, []);
 
@@ -106,7 +126,7 @@ export function useCallScript({
         }
       : null;
 
-  return { status, plan, prepare, step, reset };
+  return { status, plan, pack, prepare, step, reset };
 }
 
 /** Etapa do plano de um passo (o último plan_index informado até ele). */

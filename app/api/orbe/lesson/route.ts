@@ -44,7 +44,19 @@ export const POST = withApiErrors(async (request: NextRequest) => {
   const req = { topic: input.data.topic, grade };
   const hash = lessonRequestHash(req);
 
-  // 1) Cache: a mesma aula não é gerada de novo (e não gasta IA).
+  // 1) Catálogo: tema com aula pronta usa o roteiro já conferido (sem IA).
+  const catalog = await listCatalog();
+  const slug = matchCatalogTitle(input.data.topic, catalog);
+  const ready = slug ? await getCatalogLesson(slug) : null;
+  if (ready) {
+    return NextResponse.json({
+      lesson: { id: null, script: ready.script },
+      cached: true,
+      catalogSlug: ready.slug,
+    });
+  }
+
+  // 1b) Cache: a mesma aula não é gerada de novo (e não gasta IA).
   const cached = cachedRow.safeParse(
     (
       await supabase
@@ -63,14 +75,6 @@ export const POST = withApiErrors(async (request: NextRequest) => {
         cached: true,
       });
     }
-  }
-
-  // 1b) Catálogo: tema com aula pronta usa o roteiro já conferido (sem IA).
-  const catalog = await listCatalog();
-  const slug = matchCatalogTitle(input.data.topic, catalog);
-  const ready = slug ? await getCatalogLesson(slug) : null;
-  if (ready) {
-    return NextResponse.json({ lesson: { id: null, script: ready.script }, cached: true });
   }
 
   // 2) Limite diário.
