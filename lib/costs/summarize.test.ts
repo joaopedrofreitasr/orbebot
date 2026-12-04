@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  CATALOG_CALL_SINCE,
   costAccess,
   formatUsd,
   isCostAdmin,
   positiveNumber,
+  splitAt,
   summarizeCosts,
   type UsageRow,
 } from "./summarize";
@@ -88,5 +90,14 @@ describe("acesso e formatos", () => {
     expect(positiveNumber("")).toBeNull();
     expect(positiveNumber("-1")).toBeNull();
     expect(positiveNumber("abc")).toBeNull();
+  });
+});
+
+describe("antes e depois das aulas prontas na call", () => {
+  it("separa pelo instante do catálogo", () => {
+    const a = row({ created_at: "2026-12-04T18:39:59Z" });
+    const b = row({ created_at: CATALOG_CALL_SINCE });
+    const c = row({ created_at: "2026-12-04T20:00:00Z" });
+    expect(splitAt([a, b, c], CATALOG_CALL_SINCE)).toEqual({ before: [a], after: [b, c] });
   });
 });

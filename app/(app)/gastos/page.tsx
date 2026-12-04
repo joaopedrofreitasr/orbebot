@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { canSeeCosts, loadCosts } from "@/lib/costs/server";
-import { formatUsd, type Group } from "@/lib/costs/summarize";
+import { formatUsd, type CostSummary, type Group } from "@/lib/costs/summarize";
 import { messages } from "@/lib/i18n/pt-BR";
 import { cn } from "@/lib/utils";
 
@@ -28,25 +28,9 @@ async function CostsLoader({
   if (!(await canSeeCosts())) notFound();
   const { dias } = await searchParams;
   const days = t.periods.find((p) => String(p) === dias) ?? 30;
-  const s = await loadCosts(days);
-  const c = s.call;
+  const report = await loadCosts(days);
+  const s = report.all;
 
-  const numbers = [
-    { label: t.total, value: formatUsd(s.totalUsd) },
-    {
-      label: t.totalWithVoice,
-      value: s.totalWithVoiceUsd === null ? "—" : formatUsd(s.totalWithVoiceUsd),
-    },
-    { label: t.calls, value: String(c.calls) },
-    { label: t.perCall, value: c.avgTotalUsd === null ? "—" : formatUsd(c.avgTotalUsd) },
-  ];
-  const callLines = [
-    { label: t.callAvgMinutes, value: t.minutes(c.avgMinutes) },
-    { label: t.callClaude, value: formatUsd(c.avgClaudeUsd) },
-    { label: t.callVoice, value: c.avgVoiceUsd === null ? "—" : formatUsd(c.avgVoiceUsd) },
-    { label: t.callTotal, value: c.avgTotalUsd === null ? "—" : formatUsd(c.avgTotalUsd) },
-    { label: t.callHour, value: c.hourUsd === null ? "—" : formatUsd(c.hourUsd) },
-  ];
   const maxDay = Math.max(...s.byDay.map((d) => d.costUsd), 0);
 
   return (
@@ -75,40 +59,8 @@ async function CostsLoader({
         </nav>
       </header>
 
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {numbers.map((n) => (
-          <div
-            key={n.label}
-            className="flex flex-col-reverse gap-0.5 rounded-card border border-border bg-panel px-5 py-4"
-          >
-            <dt className="text-[13px] text-muted">{n.label}</dt>
-            <dd className="text-2xl font-semibold tabular-nums">{n.value}</dd>
-          </div>
-        ))}
-      </dl>
-
-      <section
-        aria-labelledby="custo-aula"
-        className="flex flex-col gap-3 rounded-card border border-border bg-panel px-6 py-5"
-      >
-        <h2 id="custo-aula" className="text-base font-semibold">
-          {t.callTitle}
-        </h2>
-        <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
-          {callLines.map((l) => (
-            <div key={l.label} className="flex justify-between gap-3 border-b border-border py-1.5">
-              <dt className="text-sm text-muted">{l.label}</dt>
-              <dd className="text-sm font-semibold tabular-nums">{l.value}</dd>
-            </div>
-          ))}
-        </dl>
-        {c.avgVoiceUsd === null && <p className="text-[13px] text-muted">{t.voiceMissing}</p>}
-      </section>
-
-      <div className="grid gap-5 lg:grid-cols-2">
-        <GroupTable title={t.byFeature} id="por-funcao" groups={s.byFeature} names={t.features} />
-        <GroupTable title={t.byModel} id="por-modelo" groups={s.byModel} />
-      </div>
+      <PhasePanel id="depois" title={t.afterTitle} note={t.afterNote} s={report.after} />
+      <PhasePanel id="antes" title={t.beforeTitle} note={t.beforeNote} s={report.before} />
 
       <section
         aria-labelledby="por-dia"
@@ -141,6 +93,85 @@ async function CostsLoader({
   );
 }
 
+function PhasePanel({
+  id,
+  title,
+  note,
+  s,
+}: {
+  id: string;
+  title: string;
+  note: string;
+  s: CostSummary;
+}) {
+  const c = s.call;
+  const numbers = [
+    { label: t.total, value: formatUsd(s.totalUsd) },
+    {
+      label: t.totalWithVoice,
+      value: s.totalWithVoiceUsd === null ? "—" : formatUsd(s.totalWithVoiceUsd),
+    },
+    { label: t.calls, value: String(c.calls) },
+    { label: t.perCall, value: c.avgTotalUsd === null ? "—" : formatUsd(c.avgTotalUsd) },
+  ];
+  const callLines = [
+    { label: t.callAvgMinutes, value: t.minutes(c.avgMinutes) },
+    { label: t.callClaude, value: formatUsd(c.avgClaudeUsd) },
+    { label: t.callVoice, value: c.avgVoiceUsd === null ? "—" : formatUsd(c.avgVoiceUsd) },
+    { label: t.callTotal, value: c.avgTotalUsd === null ? "—" : formatUsd(c.avgTotalUsd) },
+    { label: t.callHour, value: c.hourUsd === null ? "—" : formatUsd(c.hourUsd) },
+  ];
+  return (
+    <section aria-labelledby={id} className="flex flex-col gap-4">
+      <div>
+        <h2 id={id} className="text-xl font-semibold">
+          {title}
+        </h2>
+        <p className="mt-1 text-sm text-muted">{note}</p>
+      </div>
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {numbers.map((n) => (
+          <div
+            key={n.label}
+            className="flex flex-col-reverse gap-0.5 rounded-card border border-border bg-panel px-5 py-4"
+          >
+            <dt className="text-[13px] text-muted">{n.label}</dt>
+            <dd className="text-2xl font-semibold tabular-nums">{n.value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <section
+        aria-labelledby={`${id}-aula`}
+        className="flex flex-col gap-3 rounded-card border border-border bg-panel px-6 py-5"
+      >
+        <h3 id={`${id}-aula`} className="text-base font-semibold">
+          {t.callTitle}
+        </h3>
+        <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
+          {callLines.map((l) => (
+            <div key={l.label} className="flex justify-between gap-3 border-b border-border py-1.5">
+              <dt className="text-sm text-muted">{l.label}</dt>
+              <dd className="text-sm font-semibold tabular-nums">{l.value}</dd>
+            </div>
+          ))}
+        </dl>
+        {c.avgVoiceUsd === null && <p className="text-[13px] text-muted">{t.voiceMissing}</p>}
+      </section>
+
+      <div className="grid gap-5 lg:grid-cols-2">
+        <GroupTable
+          title={t.byFeature}
+          id={`${id}-funcao`}
+          groups={s.byFeature}
+          names={t.features}
+        />
+        <GroupTable title={t.byModel} id={`${id}-modelo`} groups={s.byModel} />
+      </div>
+    </section>
+  );
+}
+
 function GroupTable({
   title,
   id,
@@ -157,9 +188,9 @@ function GroupTable({
       aria-labelledby={id}
       className="flex flex-col gap-3 rounded-card border border-border bg-panel px-6 py-5"
     >
-      <h2 id={id} className="text-base font-semibold">
+      <h3 id={id} className="text-base font-semibold">
         {title}
-      </h2>
+      </h3>
       {groups.length === 0 ? (
         <p className="text-sm text-muted">{t.empty}</p>
       ) : (

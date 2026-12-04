@@ -117,6 +117,22 @@ export function summarizeCosts(
   };
 }
 
+/**
+ * Quando a aula ao vivo passou a usar as 62 aulas prontas do catálogo (deploy
+ * de 04/12/2026, 15h40 em Brasília): o roteiro deixa de ser gerado na call.
+ * O painel compara o gasto antes e depois deste momento.
+ */
+export const CATALOG_CALL_SINCE = "2026-12-04T18:40:00Z";
+
+/** Separa as linhas antes e depois de um instante (ISO). */
+export function splitAt(rows: UsageRow[], at: string): { before: UsageRow[]; after: UsageRow[] } {
+  const t = Date.parse(at);
+  const before: UsageRow[] = [];
+  const after: UsageRow[] = [];
+  for (const r of rows) (Date.parse(r.created_at) < t ? before : after).push(r);
+  return { before, after };
+}
+
 /** "US$ 0,0123" (até 4 casas para valores pequenos). */
 export function formatUsd(v: number): string {
   const digits = v !== 0 && Math.abs(v) < 1 ? 4 : 2;

@@ -5,6 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 import {
   costAccess,
   positiveNumber,
+  CATALOG_CALL_SINCE,
+  splitAt,
   summarizeCosts,
   usageRow,
   type CostSummary,
@@ -36,7 +38,15 @@ export async function canSeeCosts(): Promise<boolean> {
  * Gasto de IA e voz de todas as escolas (service role, só no servidor). Lê só
  * colunas numéricas de ai_usage: nenhum aluno é identificado.
  */
-export async function loadCosts(days: number): Promise<CostSummary> {
+export type CostReport = {
+  all: CostSummary;
+  /** Antes das aulas prontas na call. */
+  before: CostSummary;
+  /** Depois das aulas prontas na call. */
+  after: CostSummary;
+};
+
+export async function loadCosts(days: number): Promise<CostReport> {
   const admin = createAdminClient();
   const since = new Date(Date.now() - (days + 1) * 86_400_000).toISOString();
   const rows: z.infer<typeof usageRow>[] = [];
@@ -54,9 +64,15 @@ export async function loadCosts(days: number): Promise<CostSummary> {
     rows.push(...parsed);
     if (parsed.length < PAGE) break;
   }
-  return summarizeCosts(rows, {
+  const opts = {
     now: new Date(),
     days,
     voiceUsdPerMinute: positiveNumber(process.env.LIVEKIT_USD_PER_MINUTE),
-  });
+  };
+  const { before, after } = splitAt(rows, CATALOG_CALL_SINCE);
+  return {
+    all: summarizeCosts(rows, opts),
+    before: summarizeCosts(before, opts),
+    after: summarizeCosts(after, opts),
+  };
 }
