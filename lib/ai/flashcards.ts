@@ -3,6 +3,7 @@ import type { LessonScript } from "@/components/whiteboard/schema";
 import { verifyLesson, type MathCheck } from "@/lib/math/verify";
 import { AiError, usageOf, type CallInput, type CallResult, type ChatMessage } from "./client";
 import { FLASHCARDS_SYSTEM } from "./personas";
+import { decimalPoint } from "./questions";
 import type { TokenUsage } from "./pricing";
 
 /**
@@ -80,8 +81,8 @@ export function wrongCards(cards: Flashcard[]): number[] {
     steps: cards.map((c) => ({
       say: "cartão",
       do: [
-        { type: "text" as const, text: c.front },
-        { type: "text" as const, text: c.back },
+        { type: "text" as const, text: decimalPoint(c.front) },
+        { type: "text" as const, text: decimalPoint(c.back) },
       ],
     })),
   };

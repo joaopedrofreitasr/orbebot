@@ -118,3 +118,53 @@ describe.skipIf(!enabled)("flashcards com a API de verdade", () => {
     180_000,
   );
 });
+
+describe.skipIf(!enabled)("questões com a API de verdade", () => {
+  it.each([
+    ["equação do 2º grau", "medium"],
+    ["porcentagem", "easy"],
+  ] as const)(
+    "gera questões com gabarito conferido: %s (%s)",
+    async (topic, level) => {
+      const { generateQuestions, checkQuestion } = await import("@/lib/ai/questions");
+      const started = Date.now();
+      let calls = 0;
+      let outTokens = 0;
+      const r = await generateQuestions({ topic, level, grade: 1 }, modelFor("fast"), {
+        call: async (input) => {
+          calls++;
+          try {
+            const res = await callClaude(input);
+            outTokens += res.usage.outputTokens;
+            // Só códigos e números: quais questões falharam na conferência.
+            try {
+              const parsed = JSON.parse(res.text) as { questions?: unknown[] };
+              const bad = (parsed.questions ?? []).flatMap((q, i) => {
+                try {
+                  return checkQuestion(q as Parameters<typeof checkQuestion>[0]) ? [i + 1] : [];
+                } catch {
+                  return [i + 1];
+                }
+              });
+              console.log(
+                `smoke[questões ${topic}]: chamada ${calls}, falharam: [${bad.join(",")}]`,
+              );
+            } catch {
+              console.log(`smoke[questões ${topic}]: chamada ${calls}, JSON inválido`);
+            }
+            return res;
+          } catch (err) {
+            if (err instanceof AiError) console.log(`smoke[questões ${topic}]: erro ${err.code}`);
+            throw err;
+          }
+        },
+        record: async () => {},
+      });
+      console.log(
+        `smoke[questões ${topic}]: ok=${r.ok}, ${r.ok && r.status === "ok" ? r.questions.length : 0} questões, ${calls} chamadas, ${outTokens} out, ${Date.now() - started} ms`,
+      );
+      expect(r).toMatchObject({ ok: true, status: "ok" });
+    },
+    240_000,
+  );
+});

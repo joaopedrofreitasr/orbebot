@@ -32,6 +32,11 @@ export const flashcardsInputSchema = z.strictObject({
   topic: text(3, 120),
 });
 
+export const questionsInputSchema = z.strictObject({
+  topic: text(3, 120),
+  level: z.enum(["easy", "medium", "hard"]),
+});
+
 export const askInputSchema = z.strictObject({
   /** Título da aula em andamento. */
   topic: text(1, 200),

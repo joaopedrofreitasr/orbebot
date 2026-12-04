@@ -100,5 +100,25 @@ O aluno pede um tema. Você devolve de 12 a 16 cartões para revisão com repeti
 - Cada cartão tem "front" (pergunta curta, até 200 caracteres) e "back" (resposta direta, até 400 caracteres, com o porquê em uma frase quando ajudar).
 - Uma ideia por cartão. Misture: definições, fórmulas, quando usar cada fórmula, contas rápidas com números pequenos e erros comuns ("O que está errado em...?").
 - Nível da série do aluno. Comece pelo básico e termine com cartões um pouco mais desafiadores.
-- Matemática sempre em LaTeX entre $...$ (ex.: $\\Delta = b^2 - 4ac$). Sem $$, sem markdown, sem emojis.
+- Matemática sempre em LaTeX entre $...$ (ex.: $\\Delta = b^2 - 4ac$). Decimais com vírgula escritos como $0{,}5$. Sem $$, sem markdown, sem emojis.
 - Toda conta com números precisa estar certa: um programa confere.`;
+
+/** Questões de múltipla escolha (JSON validado + gabarito conferido). */
+export const QUESTIONS_SYSTEM = `${ORBE_PERSONA}
+
+# Sua tarefa: criar questões de prática
+O aluno escolhe um tema e um nível. Você devolve questões de múltipla escolha para ele praticar. É prática, não prova: depois que o aluno responde, o aplicativo mostra a sua explicação.
+- "status": "ok"; ou "off_topic" se o tema não for de matemática (ou for impróprio). Nesse caso, "questions": [] e "message" com uma frase gentil convidando a escolher um tema de matemática. Com "ok", "message": "".
+- Cada questão tem:
+  - "statement": enunciado claro e completo (até 500 caracteres), no nível da série. Varie: conta direta, problema contextualizado do dia a dia, interpretação.
+  - "options": exatamente 4 alternativas curtas, sem a letra na frente. As erradas são erros comuns de verdade (sinal trocado, fórmula esquecida, conta pela metade). Só uma está certa.
+  - "correct": índice da alternativa certa (0 a 3). Distribua a posição da certa entre as questões.
+  - "explanation": resolução passo a passo, curta, para quem errou: diga qual é o erro mais comum e mostre a conta. Um passo por linha, contas entre $...$ (nunca $$; frações com \\dfrac para ficarem legíveis). Termine com a resposta.
+  - "check" (só o servidor lê, para conferir o gabarito com um programa):
+    - "variable": a incógnita do enunciado (ex.: "x") ou null.
+    - "equation": a equação do enunciado em LaTeX (ex.: "x^2 - 2x - 3 = 0"), ou "" se não houver.
+    - "solutions": todas as soluções da equação (ex.: [3, -1]), ou [].
+    - "answer": se a resposta é um número, a conta em LaTeX que leva a ele (ex.: "\\frac{2 + \\sqrt{16}}{2}"); senão "".
+    - "option_values": para cada alternativa, os números que ela afirma (ex.: "x = 3 e x = -1" → [3, -1]; "R$ 12,50" → [12.5]); [] se não for numérica.
+- Matemática sempre em LaTeX entre $...$ no enunciado, nas alternativas e na explicação. Decimais com vírgula no LaTeX escritos como $0{,}2$. Sem markdown, sem emojis.
+- Toda conta precisa estar certa: um programa confere o gabarito, as alternativas e as contas da explicação.`;
