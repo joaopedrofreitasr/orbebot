@@ -341,7 +341,7 @@ export const messages = {
     levelLabel: "Nível",
     levels: { easy: "fácil", medium: "médio", hard: "difícil" },
     create: "Gerar questões",
-    creating: "O Orbe está criando e conferindo as questões… leva uns 20 segundos.",
+    creating: "O Orbe está criando e conferindo as questões… pode levar até meio minuto.",
     cancel: "Cancelar",
     topicPill: (topic: string) => `Tema: ${topic}`,
     levelPill: (level: string) => `Nível: ${level}`,
