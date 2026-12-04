@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import type { CallInput, CallResult } from "./client";
-import { checkExercise, generateMaterial, judgeMaterial, type MaterialsDeps } from "./materials";
+import {
+  checkExercise,
+  checkTexts,
+  generateMaterial,
+  judgeMaterial,
+  type MaterialsDeps,
+} from "./materials";
 
 const usage = { inputTokens: 100, outputTokens: 50, cacheReadTokens: 0, cacheWriteTokens: 0 };
 
@@ -128,5 +134,26 @@ describe("generateMaterial", () => {
   it("falha depois de duas respostas inválidas", async () => {
     const d = deps(["{}", "{}"]);
     expect(await generateMaterial(req, "m", d.deps)).toEqual({ ok: false, code: "invalid" });
+  });
+});
+
+describe("contradições declaradas", () => {
+  it("aceita 0 = 3 quando a frase diz que é absurdo (sistema impossível)", () => {
+    expect(
+      checkTexts(["Somando, chegamos a $0 = 3$, um absurdo: o sistema é impossível (SI)."]),
+    ).toEqual([]);
+    expect(checkTexts(["Classificação: SPD, SPI ($0 = 0$) e SI ($0 = 3$)."])).toEqual([]);
+  });
+
+  it("continua recusando conta errada sem aviso, ou com letras", () => {
+    expect(checkTexts(["Somando, chegamos a $0 = 3$."])).not.toEqual([]);
+    expect(
+      checkTexts(["O sistema é impossível, mas aqui $x + 1 = 4$."], {
+        variable: "x",
+        solutions: [2],
+        values: [],
+        final: { kind: "none", latex: "", value: null },
+      }),
+    ).not.toEqual([]);
   });
 });

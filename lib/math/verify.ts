@@ -224,7 +224,6 @@ function checkFinal(check: MathCheck, ctx: Context): string | null {
   return null;
 }
 
-/** Confere toda a matemática da aula. Nunca lança. */
 /** Trechos de matemática ($...$) de uma frase. */
 export function inlineMath(text: string): string[] {
   return text
@@ -234,6 +233,26 @@ export function inlineMath(text: string): string[] {
     .filter(Boolean);
 }
 
+/**
+ * A frase avisa que a conta é uma contradição (sistema impossível, "0 = 3",
+ * redução ao absurdo)? Olha só o texto fora do $...$.
+ */
+export function declaresContradiction(text: string): boolean {
+  const prose = text
+    .split("$")
+    .filter((_, i) => i % 2 === 0)
+    .join(" ");
+  return /absurd|contradi|imposs[ií]v|sem solu[cç]|nenhuma solu[cç]|falsa|falso|\bSI\b/i.test(
+    prose,
+  );
+}
+
+/** Igualdade só com números (sem letras nem comandos), ex.: "0 = 3". */
+function constantOnly(latex: string): boolean {
+  return !/[a-zA-Z\\]/.test(latex);
+}
+
+/** Confere toda a matemática da aula. Nunca lança. */
 export function verifyLesson(
   script: LessonScript,
   check: MathCheck,
@@ -281,8 +300,14 @@ export function verifyLesson(
       if (action.type === "clear") figure = null;
       // Frases e enunciados: a matemática entre $...$ também é conferida.
       if ((action.type === "text" || action.type === "example") && fresh && action.text) {
+        const contradiction = declaresContradiction(action.text);
         for (const latex of inlineMath(action.text)) {
           if (!/[=≈<>]|\\approx|\\neq|\\leq|\\geq/.test(latex)) continue;
+          // "0 = 3" numa frase que diz que é absurdo: falso de propósito.
+          if (contradiction && constantOnly(latex)) {
+            skipped++;
+            continue;
+          }
           let parts: Part[];
           try {
             parts = latexToParts(latex);
