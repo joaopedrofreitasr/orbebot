@@ -6,16 +6,19 @@ import {
   Ellipsis,
   Keyboard,
   LibraryBig,
+  Maximize2,
   Menu,
   Mic,
   MicOff,
+  Minimize2,
   PhoneCall,
+  PhoneOff,
   Play,
   RotateCcw,
   Send,
   X,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useCallBoard } from "@/components/call/use-call-board";
 import { useCallScript } from "@/components/call/use-call-script";
 import { type AgentState, useOrbeCall } from "@/components/call/use-orbe-call";
@@ -66,6 +69,17 @@ export function CallLesson({
   const [chatOpen, setChatOpen] = useState(false);
   const speaking = live && call.agentState === "speaking";
   const lastOrbe = call.lines.findLast((l) => l.who === "orbe");
+  const boardRef = useRef<HTMLElement>(null);
+  const fullscreen = useFullscreen(boardRef);
+
+  // Na call, o menu do app sai de cena (o layout lê este atributo) e volta ao sair.
+  useEffect(() => {
+    if (!live) return;
+    document.documentElement.dataset.call = "live";
+    return () => {
+      delete document.documentElement.dataset.call;
+    };
+  }, [live]);
 
   const caption = live
     ? script.status.name === "preparing"
@@ -83,7 +97,7 @@ export function CallLesson({
     // No computador a aula cabe na tela (como no design); no celular, rola.
     <div className="flex flex-col gap-[18px] lg:h-[calc(100dvh-3.5rem)] lg:min-h-[640px]">
       {live ? (
-        <LiveHeader onEnd={call.end} />
+        <LiveHeader />
       ) : (
         <header className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-[28px] font-semibold tracking-[-0.01em]">{t.lobbyTitle}</h1>
@@ -107,12 +121,38 @@ export function CallLesson({
 
         {/* Lousa: o centro da aula */}
         <section
+          ref={boardRef}
           aria-label={messages.whiteboard.boardLabel}
-          className="flex min-w-0 flex-1 flex-col gap-[18px] rounded-card-lg border border-border bg-board px-4 py-4 sm:px-7 sm:py-6 lg:order-2"
+          className={cn(
+            "flex min-w-0 flex-1 flex-col gap-[18px] rounded-card-lg border bg-board px-4 py-4 transition-[border-color,box-shadow] duration-500 sm:px-7 sm:py-6 lg:order-2 [&:fullscreen]:rounded-none [&:fullscreen]:border-0 [&:fullscreen]:p-8",
+            live ? "border-border-strong shadow-[0_0_0_6px_#ffffff0a]" : "border-border",
+          )}
         >
-          <span className="self-start rounded-pill border border-border-strong bg-panel px-5 py-2 text-sm text-text">
-            {board.board.title?.text ?? messages.whiteboard.boardLabel}
-          </span>
+          <div className="flex items-center justify-between gap-3">
+            <span className="rounded-pill border border-border-strong bg-panel px-5 py-2 text-sm text-text">
+              {board.board.title?.text ?? messages.whiteboard.boardLabel}
+            </span>
+            {fullscreen.supported && (
+              <button
+                type="button"
+                onClick={fullscreen.toggle}
+                aria-pressed={fullscreen.active}
+                className="inline-flex min-h-11 items-center gap-2 rounded-pill border border-border bg-panel px-4 text-sm text-text transition-[border-color] hover:border-border-strong"
+              >
+                {fullscreen.active ? (
+                  <Minimize2 className="size-4" aria-hidden="true" />
+                ) : (
+                  <Maximize2 className="size-4" aria-hidden="true" />
+                )}
+                <span className="hidden sm:inline">
+                  {fullscreen.active ? t.exitFullscreen : t.fullscreen}
+                </span>
+                <span className="sr-only sm:hidden">
+                  {fullscreen.active ? t.exitFullscreen : t.fullscreen}
+                </span>
+              </button>
+            )}
+          </div>
           <Board
             state={board.board}
             rate={1}
@@ -178,7 +218,7 @@ export function CallLesson({
 
       {/* Barra de baixo: botão verde para entrar; na call, os controles. */}
       {live ? (
-        <div className="sticky bottom-20 z-10 flex justify-center md:bottom-3 lg:static">
+        <div className="sticky bottom-3 z-10 flex justify-center motion-safe:animate-[fade-up_400ms_ease-out] lg:static">
           <div className="relative">
             {chatOpen && <ChatPanel call={call} onClose={() => setChatOpen(false)} />}
             <CallControls
@@ -218,9 +258,33 @@ export function CallLesson({
   );
 }
 
-function LiveHeader({ onEnd }: { onEnd: () => void }) {
+function LiveHeader() {
   const elapsed = useElapsedSeconds();
-  return <LessonHeader elapsed={elapsed} onEnd={onEnd} />;
+  return <LessonHeader elapsed={elapsed} />;
+}
+
+/** Tela cheia de um elemento (a lousa). Esc sai, como sempre no navegador. */
+function subscribeFullscreen(onChange: () => void) {
+  document.addEventListener("fullscreenchange", onChange);
+  return () => document.removeEventListener("fullscreenchange", onChange);
+}
+
+function useFullscreen(ref: React.RefObject<HTMLElement | null>) {
+  const supported = useSyncExternalStore(
+    subscribeFullscreen,
+    () => document.fullscreenEnabled,
+    () => false,
+  );
+  const active = useSyncExternalStore(
+    subscribeFullscreen,
+    () => document.fullscreenElement !== null && document.fullscreenElement === ref.current,
+    () => false,
+  );
+  const toggle = () => {
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+    else void ref.current?.requestFullscreen().catch(() => undefined);
+  };
+  return { active, supported, toggle };
 }
 
 /** Microfone, "repetir" e conversa por texto. */
@@ -267,6 +331,17 @@ function CallControls({
         onClick={onToggleChat}
         icon={<Ellipsis className="size-6" aria-hidden="true" />}
       />
+      <button
+        type="button"
+        onClick={() => {
+          if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+          call.end();
+        }}
+        className="inline-flex min-h-12 items-center gap-2 rounded-pill bg-[#dc2626] px-5 text-sm font-semibold text-white transition-[filter] hover:brightness-110 sm:min-h-14"
+      >
+        <PhoneOff className="size-5" aria-hidden="true" />
+        {t.leave}
+      </button>
     </div>
   );
 }

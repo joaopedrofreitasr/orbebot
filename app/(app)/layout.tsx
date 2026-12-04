@@ -36,11 +36,14 @@ async function AuthedShell({ children }: { children: React.ReactNode }) {
         {messages.app.skipToContent}
       </a>
 
-      <SideNav
-        flashcardsDue={flashcardsDue}
-        student={navStudent}
-        className="sticky top-0 hidden h-dvh shrink-0 overflow-y-auto md:flex"
-      />
+      {/* Na aula ao vivo (data-call="live" no <html>) o menu desliza para fora e a lousa cresce. */}
+      <div className="sticky top-0 hidden h-dvh w-[248px] shrink-0 overflow-hidden transition-[width,opacity,visibility] duration-500 ease-out in-data-[call=live]:invisible in-data-[call=live]:w-0 in-data-[call=live]:opacity-0 motion-reduce:transition-none md:block">
+        <SideNav
+          flashcardsDue={flashcardsDue}
+          student={navStudent}
+          className="h-dvh overflow-y-auto transition-transform duration-500 ease-out in-data-[call=live]:-translate-x-full motion-reduce:transition-none"
+        />
+      </div>
 
       <main
         id="conteudo"
@@ -52,7 +55,7 @@ async function AuthedShell({ children }: { children: React.ReactNode }) {
 
       <BottomNav
         flashcardsDue={flashcardsDue}
-        className="fixed inset-x-0 bottom-0 z-40 md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 transition-transform duration-500 ease-out in-data-[call=live]:invisible in-data-[call=live]:translate-y-full motion-reduce:transition-none md:hidden"
       />
     </div>
   );
