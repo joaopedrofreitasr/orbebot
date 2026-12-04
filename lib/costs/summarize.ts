@@ -123,17 +123,32 @@ export function formatUsd(v: number): string {
   return `US$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
 }
 
-/** Lista de e-mails autorizados (variável COST_ADMIN_EMAILS, separados por vírgula). */
-export function isCostAdmin(
-  email: string | null | undefined,
-  allowList: string | undefined,
-): boolean {
-  if (!email || !allowList) return false;
-  const e = email.trim().toLowerCase();
-  return allowList
-    .split(",")
-    .map((x) => x.trim().toLowerCase())
-    .some((x) => x.length > 0 && x === e);
+/** E-mails da variável COST_ADMIN_EMAILS (aceita vírgula, ponto e vírgula, espaço e aspas). */
+export function parseAllowList(raw: string | undefined): string[] {
+  return (raw ?? "")
+    .split(/[,;\s]+/)
+    .map((x) =>
+      x
+        .replace(/["'<>]/g, "")
+        .trim()
+        .toLowerCase(),
+    )
+    .filter((x) => x.includes("@"));
+}
+
+/** Por que o painel abriu ou não (para o log do servidor; nunca inclui o e-mail). */
+export type CostAccess = "ok" | "empty_list" | "no_email" | "not_listed";
+
+export function costAccess(email: string | null | undefined, raw: string | undefined): CostAccess {
+  const list = parseAllowList(raw);
+  if (list.length === 0) return "empty_list";
+  const e = (email ?? "").trim().toLowerCase();
+  if (!e) return "no_email";
+  return list.includes(e) ? "ok" : "not_listed";
+}
+
+export function isCostAdmin(email: string | null | undefined, raw: string | undefined): boolean {
+  return costAccess(email, raw) === "ok";
 }
 
 /** Número positivo de uma variável de ambiente, ou null. */

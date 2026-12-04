@@ -3,7 +3,7 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import {
-  isCostAdmin,
+  costAccess,
   positiveNumber,
   summarizeCosts,
   usageRow,
@@ -20,8 +20,16 @@ const MAX_ROWS = 50_000;
 export async function canSeeCosts(): Promise<boolean> {
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
-  const email = z.string().safeParse(data?.claims?.email);
-  return isCostAdmin(email.success ? email.data : null, process.env.COST_ADMIN_EMAILS);
+  let email = z.string().safeParse(data?.claims?.email).data ?? null;
+  if (!email && data?.claims?.sub) {
+    // Sessão sem e-mail no token: lê da conta.
+    const { data: user } = await supabase.auth.getUser();
+    email = user.user?.email ?? null;
+  }
+  const access = costAccess(email, process.env.COST_ADMIN_EMAILS);
+  // Só o motivo, nunca o e-mail.
+  if (access !== "ok") console.warn(`painel de gastos bloqueado: ${access}`);
+  return access === "ok";
 }
 
 /**

@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { formatUsd, isCostAdmin, positiveNumber, summarizeCosts, type UsageRow } from "./summarize";
+import {
+  costAccess,
+  formatUsd,
+  isCostAdmin,
+  positiveNumber,
+  summarizeCosts,
+  type UsageRow,
+} from "./summarize";
 
 const row = (p: Partial<UsageRow>): UsageRow => ({
   feature: "chat",
@@ -64,6 +71,11 @@ describe("acesso e formatos", () => {
     expect(isCostAdmin("dono@exemplo.com", undefined)).toBe(false);
     expect(isCostAdmin(null, "dono@exemplo.com")).toBe(false);
     expect(isCostAdmin("", ",")).toBe(false);
+    expect(isCostAdmin("dono@exemplo.com", '"dono@exemplo.com"')).toBe(true);
+    expect(isCostAdmin("dono@exemplo.com", "a@x.com; dono@exemplo.com")).toBe(true);
+    expect(costAccess("dono@exemplo.com", "")).toBe("empty_list");
+    expect(costAccess(null, "dono@exemplo.com")).toBe("no_email");
+    expect(costAccess("b@x.com", "dono@exemplo.com")).toBe("not_listed");
   });
 
   it("formata dólares e lê números do ambiente", () => {
