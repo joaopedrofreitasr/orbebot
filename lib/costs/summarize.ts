@@ -123,17 +123,27 @@ export function formatUsd(v: number): string {
   return `US$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
 }
 
+/**
+ * Forma canônica do e-mail: minúsculas e, no Gmail, sem pontos nem "+apelido"
+ * (joao.silva@gmail.com e joaosilva@gmail.com são a mesma caixa).
+ */
+export function normalizeEmail(email: string): string {
+  const e = email.trim().toLowerCase();
+  const at = e.lastIndexOf("@");
+  if (at < 1) return e;
+  const domain = e.slice(at + 1);
+  if (domain !== "gmail.com" && domain !== "googlemail.com") return e;
+  const local = e.slice(0, at).split("+")[0]?.replaceAll(".", "") ?? "";
+  return `${local}@gmail.com`;
+}
+
 /** E-mails da variável COST_ADMIN_EMAILS (aceita vírgula, ponto e vírgula, espaço e aspas). */
 export function parseAllowList(raw: string | undefined): string[] {
   return (raw ?? "")
     .split(/[,;\s]+/)
-    .map((x) =>
-      x
-        .replace(/["'<>]/g, "")
-        .trim()
-        .toLowerCase(),
-    )
-    .filter((x) => x.includes("@"));
+    .map((x) => x.replace(/["'<>]/g, "").trim())
+    .filter((x) => x.includes("@"))
+    .map(normalizeEmail);
 }
 
 /** Por que o painel abriu ou não (para o log do servidor; nunca inclui o e-mail). */
@@ -142,7 +152,7 @@ export type CostAccess = "ok" | "empty_list" | "no_email" | "not_listed";
 export function costAccess(email: string | null | undefined, raw: string | undefined): CostAccess {
   const list = parseAllowList(raw);
   if (list.length === 0) return "empty_list";
-  const e = (email ?? "").trim().toLowerCase();
+  const e = email?.trim() ? normalizeEmail(email) : "";
   if (!e) return "no_email";
   return list.includes(e) ? "ok" : "not_listed";
 }

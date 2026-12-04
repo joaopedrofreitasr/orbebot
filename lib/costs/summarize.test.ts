@@ -73,6 +73,9 @@ describe("acesso e formatos", () => {
     expect(isCostAdmin("", ",")).toBe(false);
     expect(isCostAdmin("dono@exemplo.com", '"dono@exemplo.com"')).toBe(true);
     expect(isCostAdmin("dono@exemplo.com", "a@x.com; dono@exemplo.com")).toBe(true);
+    expect(isCostAdmin("Joao.Silva+orbe@gmail.com", "joaosilva@gmail.com")).toBe(true);
+    expect(isCostAdmin("joaosilva@gmail.com", "joao.silva@googlemail.com")).toBe(true);
+    expect(isCostAdmin("joao.silva@empresa.com", "joaosilva@empresa.com")).toBe(false);
     expect(costAccess("dono@exemplo.com", "")).toBe("empty_list");
     expect(costAccess(null, "dono@exemplo.com")).toBe("no_email");
     expect(costAccess("b@x.com", "dono@exemplo.com")).toBe("not_listed");
