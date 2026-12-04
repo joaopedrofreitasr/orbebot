@@ -31,7 +31,8 @@ export default function ChatPage({ searchParams }: PageProps<"/chat">) {
 }
 
 async function ChatLoader({ searchParams }: { searchParams: PageProps<"/chat">["searchParams"] }) {
-  const { c } = await searchParams;
+  const { c, q } = await searchParams;
+  const question = typeof q === "string" ? q.trim().slice(0, 2000) : "";
   const requested = z.uuid().safeParse(c);
   const student = await requireStudent();
   const supabase = await createClient();
@@ -74,6 +75,7 @@ async function ChatLoader({ searchParams }: { searchParams: PageProps<"/chat">["
       initial={initial}
       groups={groupConversations(conversations)}
       grade={student.grade}
+      question={conversationId ? undefined : question || undefined}
     />
   );
 }

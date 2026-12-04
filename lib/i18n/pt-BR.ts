@@ -291,7 +291,8 @@ export const messages = {
   },
   materials: {
     title: "Materiais de estudo",
-    subtitle: "Resumos, mapas mentais, listas e aulas gravadas. Tudo com as contas conferidas pelo Orbe.",
+    subtitle:
+      "Resumos, mapas mentais, listas e aulas gravadas. Tudo com as contas conferidas pelo Orbe.",
     filterLabel: "Filtrar materiais",
     filters: {
       all: "Todos",
@@ -507,5 +508,62 @@ export const messages = {
       accuracy: "de acerto",
       cards: "cartões revisados",
     },
+  },
+  home: {
+    greeting: { morning: "Bom dia", afternoon: "Boa tarde", evening: "Boa noite" },
+    hello: (greeting: string, name: string) => (name ? `${greeting}, ${name}` : greeting),
+    askLabel: "Pergunte qualquer coisa ao Orbe",
+    askPlaceholder: "Pergunte qualquer coisa ao Orbe",
+    askSend: "Perguntar",
+    continueTitle: "Continuar de onde parou",
+    startTitle: "Comece por aqui",
+    continueText: {
+      new: "É o primeiro tópico da sua trilha. Assista à aula pronta e depois pratique.",
+      watch:
+        "A aula pronta está esperando por você. Depois dela, o Orbe prepara flashcards e questões.",
+      practice: (missing: number) =>
+        `Faltam ${missing} ${missing === 1 ? "questão" : "questões"} para o Orbe medir seu domínio.`,
+      mastery: (p: number) =>
+        p >= 70
+          ? `Você está com ${p}% de domínio. Que tal o próximo tópico da trilha?`
+          : `Você está com ${p}% de domínio. Mais um pouco de prática e chega aos 70%.`,
+    },
+    watchLesson: "Assistir à aula",
+    liveLesson: "Entrar na aula ao vivo",
+    practice: "Praticar",
+    emptyTitle: "Bem-vindo ao Orbe!",
+    emptyText: "Escolha um tema nas aulas prontas ou pergunte qualquer coisa ao Orbe.",
+    suggestionsTitle: "O Orbe sugere para hoje",
+    suggestionsEmpty: "Tudo em dia! Que tal uma aula nova?",
+    suggestion: {
+      cards: (n: number, min: number) => ({
+        title: `Revisar ${n} ${n === 1 ? "flashcard" : "flashcards"}`,
+        hint: `cerca de ${min} ${min === 1 ? "minuto" : "minutos"}`,
+      }),
+      mistakes: (topic: string, n: number) => ({
+        title: `Praticar ${topic} de novo`,
+        hint: `você errou ${n} ${n === 1 ? "questão" : "questões"} esta semana`,
+      }),
+      summary: (topic: string, ready: boolean) => ({
+        title: ready ? `Ler o resumo de ${topic}` : `Gerar um resumo de ${topic}`,
+        hint: ready ? "já está na sua biblioteca" : "1 página, no seu nível",
+      }),
+      lesson: (topic: string) => ({
+        title: `Assistir à aula de ${topic}`,
+        hint: "aula pronta, com a voz do Orbe",
+      }),
+    },
+    stats: {
+      streak: "Sequência de estudo",
+      streakValue: (n: number) => `${n} ${n === 1 ? "dia" : "dias"}`,
+      cards: "Flashcards para hoje",
+      cardsHint: (p: number | null) =>
+        p === null ? "nenhuma revisão na semana" : `${p}% de acerto na semana`,
+      questions: "Questões da semana",
+      questionsHint: "respondidas",
+      time: "Tempo de estudo",
+      timeHint: "esta semana",
+    },
+    trackLink: "Ver trilha completa",
   },
 } as const;

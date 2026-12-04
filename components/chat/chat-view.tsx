@@ -28,13 +28,15 @@ type Props = {
   /** Conversas já agrupadas no servidor (Hoje / Esta semana / Antes). */
   groups: ConversationGroup[];
   grade: number | null;
+  /** Pergunta vinda do Início: já aparece no campo (o aluno confirma o envio). */
+  question?: string;
 };
 
 /** Tela do chat (Chat.dc.html): conversas à esquerda, mensagens e campo de envio. */
-export function ChatView({ conversationId, title, initial, groups, grade }: Props) {
+export function ChatView({ conversationId, title, initial, groups, grade, question }: Props) {
   const router = useRouter();
   const [drawer, setDrawer] = useState(false);
-  const [draft, setDraft] = useState("");
+  const [draft, setDraft] = useState(question ?? "");
   const [topic, setTopic] = useState(title);
 
   const onSaved = useCallback(
