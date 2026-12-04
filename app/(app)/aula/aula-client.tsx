@@ -1,7 +1,7 @@
 "use client";
 
 import { PhoneCall, RotateCcw } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { inputClass } from "@/components/forms/field";
 import { Mascot } from "@/components/ui/mascot";
 import { Pill } from "@/components/ui/pill";
@@ -13,7 +13,10 @@ import { LiveLesson, LessonHeader } from "./live-lesson";
 import { fetchLessonScript } from "@/components/call/request-lesson";
 import type { CatalogItem, CatalogLesson } from "@/lib/catalog/server";
 import { Library } from "./library";
-import { RecordedLesson } from "./recorded-lesson";
+import { claimLessonPack, type LessonPack } from "@/lib/catalog/actions";
+import { pickClosing, withClosing } from "@/lib/catalog/closings";
+import { generateLessonPack } from "@/lib/catalog/generate-pack";
+import { PackPanel, RecordedLesson } from "./recorded-lesson";
 
 const t = messages.lesson;
 
@@ -25,7 +28,14 @@ type Phase =
   | { name: "loading"; topic: string }
   | { name: "error"; topic: string; message: string }
   | { name: "off_topic"; message: string }
-  | { name: "lesson"; script: LessonScript; cached: boolean; degraded: boolean; key: number };
+  | {
+      name: "lesson";
+      script: LessonScript;
+      cached: boolean;
+      degraded: boolean;
+      catalogSlug: string | null;
+      key: number;
+    };
 
 async function requestLesson(topic: string): Promise<Phase> {
   const r = await fetchLessonScript(topic);
@@ -36,6 +46,7 @@ async function requestLesson(topic: string): Promise<Phase> {
     script: r.script,
     cached: r.cached,
     degraded: r.degraded,
+    catalogSlug: r.catalogSlug,
     key: Date.now(),
   };
 }
@@ -102,14 +113,7 @@ export function AulaClient({
   }
 
   if (phase.name === "lesson") {
-    return (
-      <LiveLesson
-        key={phase.key}
-        script={phase.script}
-        notice={phase.degraded ? messages.ai.degraded : phase.cached ? t.cached : null}
-        onEnd={() => setPhase(home)}
-      />
-    );
+    return <TextLesson key={phase.key} phase={phase} onEnd={() => setPhase(home)} />;
   }
 
   return (
@@ -145,6 +149,47 @@ export function AulaClient({
         )}
       </div>
     </div>
+  );
+}
+
+/**
+ * Aula pedida por texto. O "Sua vez" anuncia o material: aula pronta copia o
+ * do catálogo no fim; aula gerada na hora gera flashcards, questões e resumo
+ * durante a aula.
+ */
+function TextLesson({
+  phase,
+  onEnd,
+}: {
+  phase: Extract<Phase, { name: "lesson" }>;
+  onEnd: () => void;
+}) {
+  const [script] = useState(() => withClosing(phase.script, pickClosing()));
+  const [pack, setPack] = useState<LessonPack | "loading" | null>(null);
+  const generating = useRef<Promise<LessonPack> | null>(null);
+
+  useEffect(() => {
+    if (phase.catalogSlug || generating.current) return;
+    generating.current = generateLessonPack(script.title).catch((): LessonPack => ({ ok: false }));
+  }, [phase.catalogSlug, script.title]);
+
+  const onFinished = useCallback(() => {
+    const pending = phase.catalogSlug
+      ? claimLessonPack(phase.catalogSlug).catch((): LessonPack => ({ ok: false }))
+      : generating.current;
+    if (!pending) return;
+    setPack("loading");
+    void pending.then(setPack);
+  }, [phase.catalogSlug]);
+
+  return (
+    <LiveLesson
+      script={script}
+      notice={phase.degraded ? messages.ai.degraded : phase.cached ? t.cached : null}
+      onEnd={onEnd}
+      onFinished={onFinished}
+      afterEnd={<PackPanel pack={pack} />}
+    />
   );
 }
 

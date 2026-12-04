@@ -11,6 +11,7 @@ import {
 import type { BoardAction } from "@/components/whiteboard/schema";
 import { claimLessonPack, type LessonPack } from "@/lib/catalog/actions";
 import { pickClosing, withClosing } from "@/lib/catalog/closings";
+import { generateLessonPack } from "@/lib/catalog/generate-pack";
 import { fetchLessonScript } from "./request-lesson";
 
 export type ScriptStatus =
@@ -42,6 +43,8 @@ export function useCallScript({
   const [scriptState, setScriptState] = useState<LessonScript | null>(null);
   /** Aula pronta em andamento: no "Sua vez" o material dela vai para o aluno. */
   const catalogSlug = useRef<string | null>(null);
+  /** Aula gerada na hora: o material é preparado durante a aula. */
+  const generating = useRef<Promise<LessonPack> | null>(null);
   const [pack, setPack] = useState<LessonPack | "loading" | null>(null);
 
   const prepare = useCallback(async (payload: string): Promise<string> => {
@@ -66,9 +69,13 @@ export function useCallScript({
       };
       return JSON.stringify(reply);
     }
-    // Aula pronta: o "Sua vez" anuncia o material preparado.
-    const ready = r.catalogSlug ? withClosing(r.script, pickClosing()) : r.script;
+    // O "Sua vez" anuncia o material preparado. Aula pronta: o material já
+    // existe; aula gerada na hora: ele começa a ser gerado agora, durante a aula.
+    const ready = withClosing(r.script, pickClosing());
     catalogSlug.current = r.catalogSlug;
+    generating.current = r.catalogSlug
+      ? null
+      : generateLessonPack(r.script.title).catch((): LessonPack => ({ ok: false }));
     setPack(null);
     script.current = ready;
     setScriptState(ready);
@@ -91,14 +98,18 @@ export function useCallScript({
         const reply: LessonStepReply = { ok: false };
         return JSON.stringify(reply);
       }
-      // Último passo de aula pronta: copia flashcards, questões e resumo para o aluno.
-      const slug = catalogSlug.current;
-      if (slug && req.data.index === (script.current?.steps.length ?? 0) - 1) {
+      // Último passo ("Sua vez"): o material da aula aparece para o aluno.
+      if (req.data.index === (script.current?.steps.length ?? 0) - 1) {
+        const slug = catalogSlug.current;
+        const pending = slug
+          ? claimLessonPack(slug).catch((): LessonPack => ({ ok: false }))
+          : generating.current;
         catalogSlug.current = null;
-        setPack("loading");
-        void claimLessonPack(slug)
-          .catch((): LessonPack => ({ ok: false }))
-          .then(setPack);
+        generating.current = null;
+        if (pending) {
+          setPack("loading");
+          void pending.then(setPack);
+        }
       }
       await playStep(s.do);
       setCurrentStep(req.data.index);
@@ -111,6 +122,7 @@ export function useCallScript({
   const reset = useCallback(() => {
     script.current = null;
     catalogSlug.current = null;
+    generating.current = null;
     setScriptState(null);
     setCurrentStep(-1);
     setPack(null);
