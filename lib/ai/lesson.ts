@@ -44,7 +44,8 @@ export type GenerateResult =
   | { ok: true; status: "off_topic"; message: string; model: string }
   | { ok: false; code: "invalid" | "math" | AiError["code"]; detail: string };
 
-const MAX_ATTEMPTS = 2;
+// Três tentativas: cada uma leva uns 10 s e custa poucos centavos com o Sonnet.
+const MAX_ATTEMPTS = 3;
 
 function firstMessage(req: LessonRequest): string {
   // O tema vai entre aspas e marcado como dado: o aluno não dá instruções ao modelo.
@@ -89,7 +90,7 @@ export async function generateLesson(
     } else if (parsed.status === "off_topic") {
       return { ok: true, status: "off_topic", message: parsed.message, model: result.model };
     } else {
-      const verdict = verifyLesson(parsed.script, parsed.check);
+      const verdict = verifyLesson(parsed.script, parsed.check, { exerciseLast: true });
       if (verdict.ok) {
         return {
           ok: true,

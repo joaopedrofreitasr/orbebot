@@ -76,9 +76,9 @@ describe("generateLesson", () => {
     expect(retry[2]?.content).toContain("2x = 9");
   });
 
-  it("falha duas vezes: erro (não devolve aula não conferida)", async () => {
+  it("falha três vezes: erro (não devolve aula não conferida)", async () => {
     const bad = reply({ status: "ok", title: "x", plan: [], steps: [], check: goodCheck });
-    const { d } = deps([bad, bad]);
+    const { d } = deps([bad, bad, bad]);
     const r = await generateLesson(req, "claude-sonnet-5-5", d);
     expect(r).toMatchObject({ ok: false, code: "invalid" });
   });

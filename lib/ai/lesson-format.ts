@@ -65,7 +65,14 @@ export function parseLessonResponse(text: string): ParsedLesson {
           'O último passo precisa escrever o exercício do aluno na lousa: "clear", "title" ("Sua vez") e "example" com o enunciado.',
         ]
       : []),
-    ...(check.success ? [] : ["O bloco check está em formato inválido."]),
+    ...(check.success
+      ? []
+      : [
+          `O bloco check está em formato inválido (${check.error.issues
+            .slice(0, 3)
+            .map((i) => `${i.path.join(".") || "check"}: ${i.message}`)
+            .join("; ")}).`,
+        ]),
   ];
   if (!script.ok || !check.success || errors.length > 0) return { ok: false, errors };
   return { ok: true, status: "ok", script: script.script, check: check.data };

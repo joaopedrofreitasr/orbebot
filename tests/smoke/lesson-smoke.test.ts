@@ -28,7 +28,7 @@ describe.skipIf(!enabled)("roteiro da aula com a API de verdade", () => {
             const parsed = parseLessonResponse(r.text);
             if (!parsed.ok) console.log(`smoke[${topic}]: inválido:`, parsed.errors.join(" | "));
             else if (parsed.status === "ok") {
-              const v = verifyLesson(parsed.script, parsed.check);
+              const v = verifyLesson(parsed.script, parsed.check, { exerciseLast: true });
               if (!v.ok) console.log(`smoke[${topic}]: conta:`, describeIssues(v.issues));
             }
             return r;

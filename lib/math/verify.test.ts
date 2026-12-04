@@ -199,3 +199,39 @@ describe("frases e enunciados ($...$)", () => {
     ).toBe(true);
   });
 });
+
+describe("linhas que não são contas", () => {
+  const check = {
+    variable: "x",
+    solutions: [2, 3],
+    values: [{ name: "Delta", value: 1 }],
+    final: { kind: "none" as const, latex: "", value: null },
+  };
+  const lesson = (steps: LessonScript["steps"]): LessonScript => ({
+    title: "T",
+    plan: ["a"],
+    steps,
+  });
+
+  it("regra com conclusão em palavras não é conferida", () => {
+    const r = verifyLesson(
+      lesson([
+        {
+          say: "Regra.",
+          do: [{ type: "write", latex: "\\Delta = 0 \\Rightarrow \\text{uma raiz}" }],
+        },
+      ]),
+      check,
+    );
+    expect(r.ok).toBe(true);
+  });
+
+  it("o exercício final do aluno não é conferido; os outros passos, sim", () => {
+    const exercise = {
+      say: "Sua vez.",
+      do: [{ type: "example" as const, text: "Resolva $5x - 7 = 18$" }],
+    };
+    expect(verifyLesson(lesson([exercise]), check, { exerciseLast: true }).ok).toBe(true);
+    expect(verifyLesson(lesson([exercise]), check).ok).toBe(false);
+  });
+});

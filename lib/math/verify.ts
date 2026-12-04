@@ -238,9 +238,17 @@ export function verifyLesson(
   script: LessonScript,
   check: MathCheck,
   /** Passos antes deste já foram conferidos (call): só acompanham as figuras. */
-  opts: { fromStep?: number } = {},
+  opts: {
+    fromStep?: number;
+    /**
+     * O último passo é o exercício do aluno ("sua vez"): o enunciado é uma
+     * equação a resolver, não uma conta do Orbe, então não é conferido.
+     */
+    exerciseLast?: boolean;
+  } = {},
 ): VerifyResult {
   const fromStep = opts.fromStep ?? 0;
+  const exerciseStep = opts.exerciseLast ? script.steps.length - 1 : -1;
   const ctx = buildContext(check);
   const issues: LineIssue[] = [];
   let checked = 0;
@@ -250,7 +258,7 @@ export function verifyLesson(
 
   let figure: FigureSpec | null = null;
   script.steps.forEach((step, i) => {
-    const fresh = i >= fromStep;
+    const fresh = i >= fromStep && i !== exerciseStep;
     for (const action of step.do) {
       // Figuras: rótulos com número precisam bater com a geometria.
       if (action.type === "figure") {
@@ -301,6 +309,12 @@ export function verifyLesson(
       } catch (err) {
         if (!(err instanceof LatexConvertError)) throw err;
         unparsed++;
+        continue;
+      }
+      // Regra com conclusão em palavras ("\Delta = 0 \Rightarrow \text{uma raiz}"):
+      // a parte da esquerda é uma condição, não uma conta.
+      if (/\\Rightarrow\s*\\text\s*\{/.test(action.latex)) {
+        skipped++;
         continue;
       }
       for (const part of parts) {
