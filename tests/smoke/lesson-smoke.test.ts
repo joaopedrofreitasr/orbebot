@@ -59,3 +59,31 @@ describe.skipIf(!enabled)("roteiro da aula com a API de verdade", () => {
     240_000,
   );
 });
+
+describe.skipIf(!enabled)("chat com a API de verdade (streaming)", () => {
+  it("responde aos poucos, com matemática em LaTeX", async () => {
+    const { streamClaude } = await import("@/lib/ai/client");
+    const { CHAT_SYSTEM } = await import("@/lib/ai/personas");
+    const { buildChatMessages } = await import("@/lib/chat/conversation");
+    let chunks = 0;
+    const started = Date.now();
+    let firstMs = 0;
+    const r = await streamClaude(
+      {
+        model: modelFor("fast"),
+        system: CHAT_SYSTEM,
+        messages: buildChatMessages([], "Como resolvo 2x + 3 = 11?", 1),
+        maxTokens: 4_000,
+        effort: "low",
+      },
+      () => {
+        if (chunks++ === 0) firstMs = Date.now() - started;
+      },
+    );
+    console.log(
+      `smoke[chat]: ${r.model}, ${chunks} pedaços, 1º em ${firstMs} ms, total ${Date.now() - started} ms, ${r.usage.inputTokens} in / ${r.usage.outputTokens} out, latex=${r.text.includes("$")}`,
+    );
+    expect(chunks).toBeGreaterThan(1);
+    expect(r.text.length).toBeGreaterThan(20);
+  }, 120_000);
+});

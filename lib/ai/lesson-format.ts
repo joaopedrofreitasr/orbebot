@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { FIGURE_ELEMENTS, FIGURE_FIELDS_ALL, FIGURE_KINDS } from "@/components/whiteboard/figures";
 import { parseLessonScript, type LessonScript } from "@/components/whiteboard/schema";
 import { mathCheckSchema, type MathCheck } from "@/lib/math/verify";
 

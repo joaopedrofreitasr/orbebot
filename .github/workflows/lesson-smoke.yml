@@ -14,6 +14,7 @@ on:
       - lib/ai/lesson-format.ts
       - lib/ai/personas.ts
       - lib/math/**
+      - lib/chat/**
 
 jobs:
   smoke:

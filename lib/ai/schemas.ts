@@ -13,6 +13,21 @@ export const lessonInputSchema = z.strictObject({
   grade: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
 });
 
+export const chatInputSchema = z.strictObject({
+  /** Conversa existente; sem ela, uma nova é criada. */
+  conversationId: z.uuid().optional(),
+  // Mantém as quebras de linha (contas em linhas separadas); só limpa o excesso.
+  message: z
+    .string()
+    .transform((s) =>
+      s
+        .replace(/[ \t]+/g, " ")
+        .replace(/\n{3,}/g, "\n\n")
+        .trim(),
+    )
+    .pipe(z.string().min(1).max(2000)),
+});
+
 export const askInputSchema = z.strictObject({
   /** Título da aula em andamento. */
   topic: text(1, 200),
@@ -22,4 +37,5 @@ export const askInputSchema = z.strictObject({
 });
 
 export type LessonInput = z.infer<typeof lessonInputSchema>;
+export type ChatInput = z.infer<typeof chatInputSchema>;
 export type AskInput = z.infer<typeof askInputSchema>;

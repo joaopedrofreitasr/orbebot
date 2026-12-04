@@ -100,6 +100,49 @@ export async function callClaude(input: CallInput): Promise<CallResult> {
   return { text, model: response.model, usage };
 }
 
+/**
+ * Mesma chamada, em streaming (chat): cada pedaço de texto vai para `onText`
+ * assim que chega. Devolve o texto completo e o uso no fim.
+ */
+export async function streamClaude(
+  input: Omit<CallInput, "jsonSchema">,
+  onText: (delta: string) => void,
+): Promise<CallResult> {
+  const client = getClient();
+  let response: Anthropic.Beta.BetaMessage;
+  try {
+    const stream = client.beta.messages.stream({
+      model: input.model,
+      max_tokens: input.maxTokens,
+      system: [{ type: "text", text: input.system, cache_control: { type: "ephemeral" } }],
+      messages: input.messages,
+      output_config: { effort: input.effort },
+    });
+    stream.on("text", onText);
+    response = await stream.finalMessage();
+  } catch (err) {
+    throw toAiError(err);
+  }
+  const usage: TokenUsage = {
+    inputTokens: response.usage.input_tokens,
+    outputTokens: response.usage.output_tokens,
+    cacheReadTokens: response.usage.cache_read_input_tokens ?? 0,
+    cacheWriteTokens: response.usage.cache_creation_input_tokens ?? 0,
+  };
+  const text = response.content
+    .filter((b): b is Anthropic.Beta.BetaTextBlock => b.type === "text")
+    .map((b) => b.text)
+    .join("");
+  if (response.stop_reason === "refusal") {
+    throw Object.assign(new AiError("refused", "O modelo recusou o pedido."), {
+      usage,
+      model: response.model,
+    });
+  }
+  // Cortada no limite de tamanho: o texto parcial ainda serve no chat.
+  return { text, model: response.model, usage };
+}
+
 /** Uso de uma chamada que falhou depois de gastar tokens (recusa, corte). */
 export function usageOf(err: unknown): { usage: TokenUsage; model: string } | null {
   if (err instanceof AiError && "usage" in err && "model" in err) {
