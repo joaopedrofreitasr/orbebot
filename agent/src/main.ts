@@ -155,6 +155,10 @@ export default defineAgent({
         return { interrupted: handle.interrupted };
       },
       (issue) => logger.warn(`aula com roteiro: ${issue}`),
+      (text) => {
+        // Sem esperar: estamos dentro da ferramenta preparar_aula.
+        session.say(text, { allowInterruptions: true });
+      },
     );
     ctx.addShutdownCallback(async () => {
       lesson.stopped = true;
@@ -196,6 +200,10 @@ export default defineAgent({
         modelUsage: session.usage.modelUsage,
         durationSeconds: (Date.now() - startedAt) / 1000,
       });
+      // Só números: para medir o custo real da call.
+      logger.info(
+        `custo da call: US$ ${row.cost_usd.toFixed(4)}, ${Math.round(row.audio_seconds)} s, ${row.input_tokens} in, ${row.cache_read_tokens} cache, ${row.output_tokens} out`,
+      );
       try {
         await insertUsage(config.SUPABASE_URL, config.SUPABASE_SERVICE_ROLE_KEY, row);
       } catch (err) {

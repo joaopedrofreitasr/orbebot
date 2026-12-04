@@ -1,6 +1,7 @@
 import { llm } from "@livekit/agents";
 import { z } from "zod";
 import { CALL_LESSON_PREPARE_RPC, CALL_LESSON_STEP_RPC } from "./board-contract.js";
+import { EncouragementDeck, withEncouragement } from "./encouragement.js";
 
 /**
  * Aula com roteiro. Quando o aluno pede um conteúdo, o Orbe chama
@@ -66,6 +67,9 @@ export class ScriptedLesson {
     private readonly speak: Speak,
     /** Registra falhas só com códigos (nunca o que foi dito). */
     private readonly report: (issue: string) => void = () => undefined,
+    /** Fala uma frase sem esperar acabar (incentivo enquanto a aula é preparada). */
+    private readonly sayNow: (text: string) => void = () => undefined,
+    private readonly deck = new EncouragementDeck(),
   ) {}
 
   get active(): boolean {
@@ -76,10 +80,15 @@ export class ScriptedLesson {
   async prepare(topic: string): Promise<string> {
     let raw: string;
     try {
-      raw = await this.rpc(
-        CALL_LESSON_PREPARE_RPC,
-        JSON.stringify({ topic: topic.trim().slice(0, 200) }),
-        LESSON_PREPARE_TIMEOUT_MS,
+      // Enquanto o roteiro é gerado, o Orbe fala frases de incentivo.
+      raw = await withEncouragement(
+        this.rpc(
+          CALL_LESSON_PREPARE_RPC,
+          JSON.stringify({ topic: topic.trim().slice(0, 200) }),
+          LESSON_PREPARE_TIMEOUT_MS,
+        ),
+        this.sayNow,
+        this.deck,
       );
     } catch (err) {
       const code = (err as { code?: unknown }).code;
@@ -102,7 +111,7 @@ export class ScriptedLesson {
     this.total = reply.data.steps;
     this.next = 0;
     this.pendingStart = true;
-    return `Aula pronta: "${reply.data.title}" (plano: ${reply.data.plan.join(", ")}). Diga só uma frase curta e animada de que vão começar (ex.: "Pronto, vamos lá!"). Não explique nada agora: a aula começa sozinha logo depois da sua frase, com a lousa e a fala juntas.`;
+    return `Aula pronta: "${reply.data.title}" (plano: ${reply.data.plan.join(", ")}). Diga só uma frase curta e animada de que vão começar (ex.: "Pronto, vamos lá!"), sem repetir incentivos que você já falou. Não explique nada agora: a aula começa sozinha logo depois da sua frase, com a lousa e a fala juntas.`;
   }
 
   /** Retomar depois de uma dúvida. Devolve o texto para o Claude. */

@@ -59,6 +59,8 @@ Ela adiciona a função `call` e a coluna `audio_seconds` em `ai_usage`.
 - O aluno pede um conteúdo → o Orbe chama `preparar_aula` → o navegador busca o roteiro em `POST /api/orbe/lesson` (o mesmo da aula por texto: Sonnet, conferido com `mathjs`, guardado em cache e gravado em `ai_usage`).
 - O agente apresenta um passo por vez (RPC `orbe.aula.passo`): o navegador desenha o passo, depois que o anterior termina, e devolve a frase; o Orbe fala a frase. Assim a fala e a lousa andam juntas.
 - Interrupção: o Orbe responde à dúvida e chama `continuar_aula`. Um tema novo leva alguns segundos para ficar pronto; um tema já pedido sai do cache na hora.
+- Enquanto o roteiro é gerado, o Orbe fala frases de incentivo sorteadas de `agent/src/encouragement.ts` (15 frases, no máximo 4 por espera). Para mudar as frases, edite essa lista.
+- Ao fim de cada call, o registro do agente mostra o custo estimado do Claude (`custo da call: US$ ...`), só com números.
 
 ## Privacidade
 - O ingresso leva só `schoolId` e ano do aluno. Sem nome nem e-mail.

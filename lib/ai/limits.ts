@@ -50,9 +50,9 @@ export function evaluateLimit(used: DailyUsage, cfg: LimitConfig): LimitDecision
   return { status: "ok" };
 }
 
-/** Minutos de aula por voz por dia (padrão 60). */
+/** Minutos de aula por voz por dia (padrão 180 = 3 h, plano de entrada). */
 export function callMinutesPerDay(): number {
-  return envInt(process.env.AI_DAILY_CALL_MINUTES, 60);
+  return envInt(process.env.AI_DAILY_CALL_MINUTES, 180);
 }
 
 /** A aula por voz pode começar? (segundos de voz usados hoje × teto em minutos) */
