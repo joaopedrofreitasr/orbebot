@@ -17,6 +17,7 @@ on:
       - lib/chat/**
       - lib/ai/flashcards.ts
       - lib/ai/questions.ts
+      - lib/ai/materials.ts
 
 jobs:
   smoke:

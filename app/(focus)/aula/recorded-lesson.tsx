@@ -1,6 +1,6 @@
 "use client";
 
-import { Layers, ListChecks } from "lucide-react";
+import { FileText, Layers, ListChecks } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useMemo, useState } from "react";
 import { claimLessonPack, type LessonPack } from "@/lib/catalog/actions";
@@ -65,7 +65,7 @@ function PackPanel({ pack }: { pack: LessonPack | "loading" | null }) {
       </p>
     );
   }
-  if (!pack.deckId && !pack.setId) return null;
+  if (!pack.deckId && !pack.setId && !pack.materialId) return null;
   return (
     <section
       aria-label={t.packTitle}
@@ -74,9 +74,13 @@ function PackPanel({ pack }: { pack: LessonPack | "loading" | null }) {
     >
       <p className="text-sm font-semibold text-text">
         {t.packTitle}:{" "}
-        {[pack.deckId && t.packCards(pack.cards), pack.setId && t.packQuestions(pack.questions)]
+        {[
+          pack.deckId && t.packCards(pack.cards),
+          pack.setId && t.packQuestions(pack.questions),
+          pack.materialId && t.packSummary,
+        ]
           .filter(Boolean)
-          .join(" e ")}
+          .join(", ")}
       </p>
       <div className="flex flex-wrap gap-2">
         {pack.deckId && (
@@ -95,6 +99,15 @@ function PackPanel({ pack }: { pack: LessonPack | "loading" | null }) {
           >
             <ListChecks className="size-4" aria-hidden="true" />
             {t.packOpenQuestions}
+          </Link>
+        )}
+        {pack.materialId && (
+          <Link
+            href={`/materiais?m=${pack.materialId}`}
+            className="inline-flex min-h-11 items-center gap-2 rounded-pill border border-border-strong px-4 text-sm font-semibold text-text hover:border-text"
+          >
+            <FileText className="size-4" aria-hidden="true" />
+            {t.packOpenSummary}
           </Link>
         )}
       </div>

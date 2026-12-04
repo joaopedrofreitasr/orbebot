@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { summarySchema } from "@/lib/materials/schema";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -24,27 +25,30 @@ const packSchema = z.object({
       }),
     )
     .nullable(),
+  // Coluna nova (migração 0200): pode não existir ainda.
+  summary: summarySchema.nullable().optional().catch(null),
 });
 const idRow = z.object({ id: z.uuid() });
 
 export type LessonPack =
-  | { ok: true; deckId: string | null; cards: number; setId: string | null; questions: number }
+  | {
+      ok: true;
+      deckId: string | null;
+      cards: number;
+      setId: string | null;
+      questions: number;
+      materialId: string | null;
+    }
   | { ok: false };
 
 export async function claimLessonPack(slug: string): Promise<LessonPack> {
   if (!/^[a-z0-9-]{2,60}$/.test(slug)) return { ok: false };
   const supabase = await createClient();
   const pack = packSchema.safeParse(
-    (
-      await supabase
-        .from("catalog_lessons")
-        .select("title, flashcards, questions")
-        .eq("slug", slug)
-        .maybeSingle()
-    ).data,
+    (await supabase.from("catalog_lessons").select("*").eq("slug", slug).maybeSingle()).data,
   );
   if (!pack.success) return { ok: false };
-  const { title, flashcards, questions } = pack.data;
+  const { title, flashcards, questions, summary } = pack.data;
 
   // Flashcards: baralho com o título da aula (um por aula).
   let deckId: string | null = null;
@@ -154,5 +158,32 @@ export async function claimLessonPack(slug: string): Promise<LessonPack> {
     }
   }
 
-  return { ok: true, deckId, cards, setId, questions: count };
+  // Resumo: vai para os materiais do aluno (rascunho, como todo material dele).
+  let materialId: string | null = null;
+  if (summary) {
+    const existing = idRow.safeParse(
+      (
+        await supabase
+          .from("materials")
+          .select("id")
+          .eq("kind", "summary")
+          .eq("topic", title)
+          .limit(1)
+          .maybeSingle()
+      ).data,
+    );
+    materialId = existing.success
+      ? existing.data.id
+      : (idRow.safeParse(
+          (
+            await supabase
+              .from("materials")
+              .insert({ kind: "summary", topic: title, content: summary })
+              .select("id")
+              .single()
+          ).data,
+        ).data?.id ?? null);
+  }
+
+  return { ok: true, deckId, cards, setId, questions: count, materialId };
 }

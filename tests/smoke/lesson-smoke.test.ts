@@ -168,3 +168,38 @@ describe.skipIf(!enabled)("questões com a API de verdade", () => {
     240_000,
   );
 });
+
+describe.skipIf(!enabled)("materiais com a API de verdade", () => {
+  it.each(["summary", "topic_map", "exercise_list"] as const)(
+    "gera um material conferido: %s",
+    async (kind) => {
+      const { generateMaterial } = await import("@/lib/ai/materials");
+      const started = Date.now();
+      let calls = 0;
+      let outTokens = 0;
+      const r = await generateMaterial(
+        { kind, topic: "equação do 2º grau", grade: 1, style: "everyday" },
+        modelFor("default"),
+        {
+          call: async (input) => {
+            calls++;
+            try {
+              const res = await callClaude(input);
+              outTokens += res.usage.outputTokens;
+              return res;
+            } catch (err) {
+              if (err instanceof AiError) console.log(`smoke[material ${kind}]: erro ${err.code}`);
+              throw err;
+            }
+          },
+          record: async () => {},
+        },
+      );
+      console.log(
+        `smoke[material ${kind}]: ok=${r.ok}, ${calls} chamadas, ${outTokens} out, ${Date.now() - started} ms`,
+      );
+      expect(r).toMatchObject({ ok: true, status: "ok" });
+    },
+    240_000,
+  );
+});

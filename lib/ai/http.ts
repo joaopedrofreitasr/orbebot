@@ -13,6 +13,7 @@ export type ApiErrorCode =
   | "lesson_failed"
   | "flashcards_failed"
   | "questions_failed"
+  | "materials_failed"
   | AiErrorCode;
 
 const STATUS: Record<ApiErrorCode, number> = {
@@ -23,6 +24,7 @@ const STATUS: Record<ApiErrorCode, number> = {
   lesson_failed: 502,
   flashcards_failed: 502,
   questions_failed: 502,
+  materials_failed: 502,
   not_configured: 503,
   rate_limited: 503,
   overloaded: 503,
@@ -39,6 +41,7 @@ const MESSAGE: Record<ApiErrorCode, string> = {
   lesson_failed: e.lessonFailed,
   flashcards_failed: e.flashcardsFailed,
   questions_failed: e.questionsFailed,
+  materials_failed: e.materialsFailed,
   not_configured: e.notConfigured,
   rate_limited: e.busy,
   overloaded: e.busy,

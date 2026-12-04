@@ -19,6 +19,7 @@ import { parseLessonScript, type LessonScript } from "@/components/whiteboard/sc
 import { callClaude } from "@/lib/ai/client";
 import { generateFlashcards } from "@/lib/ai/flashcards";
 import { generateLesson } from "@/lib/ai/lesson";
+import { generateMaterial } from "@/lib/ai/materials";
 import { modelFor } from "@/lib/ai/models";
 import { estimateCostUsd, type TokenUsage } from "@/lib/ai/pricing";
 import { generateQuestions } from "@/lib/ai/questions";
@@ -48,6 +49,7 @@ type Row = {
   audio: unknown;
   flashcards: unknown;
   questions: unknown;
+  summary?: unknown;
 };
 
 async function pool<T>(items: T[], n: number, fn: (item: T) => Promise<void>) {
@@ -71,16 +73,17 @@ async function schools(db: Admin): Promise<{ all: string[]; main: string }> {
 
 async function content(db: Admin) {
   const { all, main } = await schools(db);
-  const { data, error } = await db
-    .from("catalog_lessons")
-    .select("school_id, slug, script, audio, flashcards, questions")
-    .eq("school_id", main);
+  const { data, error } = await db.from("catalog_lessons").select("*").eq("school_id", main);
   if (error) {
     throw new Error(
       `catalog_lessons: ${error.code} (aplique a migração 20261204000100_catalog_lessons.sql)`,
     );
   }
   const existing = new Map((data as Row[]).map((r) => [r.slug, r]));
+  // Coluna do resumo (migração 20261204000200). Sem ela, os resumos ficam para depois.
+  const hasSummary = (data as Row[]).length === 0 || "summary" in ((data as Row[])[0] ?? {});
+  if (!hasSummary)
+    console.log("catalogo: sem a coluna summary (aplique a migração 0200); resumos pulados");
   let spent = 0;
   const record = async (model: string, usage: TokenUsage, feature: string) => {
     spent += estimateCostUsd(model, usage);
@@ -158,6 +161,16 @@ async function content(db: Admin) {
       console.log(
         `catalogo[${topic.slug}]: questões ${r.ok && r.status === "ok" ? r.questions.length : "falhou"}`,
       );
+    }
+
+    if (hasSummary && !row?.summary) {
+      const r = await generateMaterial(
+        { kind: "summary", topic: topic.request, grade: topic.grade, style: "step_by_step" },
+        modelFor("default"),
+        { call: callClaude, record: (m, u) => record(m, u, "material") },
+      );
+      if (r.ok && r.status === "ok") patch.summary = r.material.content;
+      console.log(`catalogo[${topic.slug}]: resumo ${r.ok && r.status === "ok" ? "ok" : "falhou"}`);
     }
 
     const base = {

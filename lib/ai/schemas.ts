@@ -37,6 +37,12 @@ export const questionsInputSchema = z.strictObject({
   level: z.enum(["easy", "medium", "hard"]),
 });
 
+export const materialsInputSchema = z.strictObject({
+  topic: text(3, 120),
+  kind: z.enum(["summary", "topic_map", "exercise_list"]),
+  style: z.enum(["everyday", "step_by_step"]),
+});
+
 export const askInputSchema = z.strictObject({
   /** Título da aula em andamento. */
   topic: text(1, 200),
