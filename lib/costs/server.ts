@@ -36,10 +36,19 @@ export async function canSeeCosts(): Promise<boolean> {
 
 /**
  * Gasto de IA e voz de todas as escolas (service role, só no servidor). Lê só
- * colunas numéricas de ai_usage: nenhum aluno é identificado.
+ * colunas numéricas de ai_usage (o user_id vira só "é do catálogo?"): nenhum
+ * aluno é identificado.
  */
+/** Linha do banco: o user_id só diz se é do catálogo (nulo) e é descartado aqui. */
+const dbRow = usageRow
+  .omit({ catalog: true })
+  .extend({ user_id: z.string().nullable() })
+  .transform(({ user_id, ...r }) => ({ ...r, catalog: user_id === null }));
+
 export type CostReport = {
   all: CostSummary;
+  /** Gravação do catálogo (aulas prontas): gasto único, sem aluno. */
+  catalog: CostSummary;
   /** Antes das aulas prontas na call. */
   before: CostSummary;
   /** Depois das aulas prontas na call. */
@@ -54,13 +63,13 @@ export async function loadCosts(days: number): Promise<CostReport> {
     const { data, error } = await admin
       .from("ai_usage")
       .select(
-        "feature, model, input_tokens, output_tokens, cache_read_tokens, cache_write_tokens, cost_usd, audio_seconds, created_at",
+        "user_id, feature, model, input_tokens, output_tokens, cache_read_tokens, cache_write_tokens, cost_usd, audio_seconds, created_at",
       )
       .gte("created_at", since)
       .order("created_at", { ascending: true })
       .range(from, from + PAGE - 1);
     if (error) throw new Error("Não consegui ler o uso de IA.");
-    const parsed = z.array(usageRow).parse(data ?? []);
+    const parsed = z.array(dbRow).parse(data ?? []);
     rows.push(...parsed);
     if (parsed.length < PAGE) break;
   }
@@ -69,9 +78,14 @@ export async function loadCosts(days: number): Promise<CostReport> {
     days,
     voiceUsdPerMinute: positiveNumber(process.env.LIVEKIT_USD_PER_MINUTE),
   };
-  const { before, after } = splitAt(rows, CATALOG_CALL_SINCE);
+  const students = rows.filter((r) => !r.catalog);
+  const { before, after } = splitAt(students, CATALOG_CALL_SINCE);
   return {
     all: summarizeCosts(rows, opts),
+    catalog: summarizeCosts(
+      rows.filter((r) => r.catalog),
+      opts,
+    ),
     before: summarizeCosts(before, opts),
     after: summarizeCosts(after, opts),
   };

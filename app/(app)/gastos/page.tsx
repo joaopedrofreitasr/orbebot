@@ -59,6 +59,7 @@ async function CostsLoader({
         </nav>
       </header>
 
+      <CatalogPanel s={report.catalog} />
       <PhasePanel id="depois" title={t.afterTitle} note={t.afterNote} s={report.after} />
       <PhasePanel id="antes" title={t.beforeTitle} note={t.beforeNote} s={report.before} />
 
@@ -172,6 +173,33 @@ function PhasePanel({
   );
 }
 
+/** Gravação do catálogo: gasto único, mostrado à parte. */
+function CatalogPanel({ s }: { s: CostSummary }) {
+  if (s.byFeature.length === 0) return null;
+  return (
+    <section aria-labelledby="catalogo" className="flex flex-col gap-4">
+      <div>
+        <h2 id="catalogo" className="text-xl font-semibold">
+          {t.catalogTitle}
+        </h2>
+        <p className="mt-1 text-sm text-muted">{t.catalogNote}</p>
+      </div>
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+        <div className="flex flex-col-reverse justify-end gap-0.5 rounded-card border border-border bg-panel px-5 py-4">
+          <p className="text-[13px] text-muted">{t.total}</p>
+          <p className="text-2xl font-semibold tabular-nums">{formatUsd(s.totalUsd)}</p>
+        </div>
+        <GroupTable
+          title={t.byFeature}
+          id="catalogo-funcao"
+          groups={s.byFeature}
+          names={t.features}
+        />
+      </div>
+    </section>
+  );
+}
+
 function GroupTable({
   title,
   id,
@@ -209,6 +237,9 @@ function GroupTable({
               <th scope="col" className="py-1.5 text-right font-normal">
                 {t.colCost}
               </th>
+              <th scope="col" className="py-1.5 text-right font-normal">
+                {t.perItem}
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -221,6 +252,9 @@ function GroupTable({
                 <td className="py-2 text-right tabular-nums">{g.tokens.toLocaleString("pt-BR")}</td>
                 <td className="py-2 text-right font-semibold tabular-nums">
                   {formatUsd(g.costUsd)}
+                </td>
+                <td className="py-2 text-right text-muted tabular-nums">
+                  {formatUsd(g.calls ? g.costUsd / g.calls : 0)}
                 </td>
               </tr>
             ))}

@@ -16,6 +16,8 @@ export const usageRow = z.object({
   cost_usd: z.coerce.number(),
   audio_seconds: z.number(),
   created_at: z.string(),
+  /** Gasto da gravação do catálogo (linha sem aluno): fica fora das contas por aula. */
+  catalog: z.boolean().default(false),
 });
 export type UsageRow = z.infer<typeof usageRow>;
 

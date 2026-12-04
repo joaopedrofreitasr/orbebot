@@ -20,6 +20,7 @@ const row = (p: Partial<UsageRow>): UsageRow => ({
   cost_usd: 0.01,
   audio_seconds: 0,
   created_at: "2026-12-04T15:00:00Z",
+  catalog: false,
   ...p,
 });
 

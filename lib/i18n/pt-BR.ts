@@ -583,10 +583,16 @@ export const messages = {
     calls: "Aulas ao vivo",
     perCall: "Custo médio por aula ao vivo",
     callTitle: "Custo real da aula ao vivo",
+    catalogTitle: "Gravação do catálogo (gasto único)",
+    catalogNote:
+      "Roteiros, voz, flashcards, questões e resumos das 62 aulas prontas. Não se repete a cada aluno e fica fora das contas abaixo.",
+    perItem: "Média",
     afterTitle: "Depois das aulas prontas",
-    afterNote: "Desde 04/12, 15h40: a aula ao vivo usa as 62 aulas prontas do catálogo.",
+    afterNote:
+      "Desde 04/12, 15h40: a aula ao vivo usa as 62 aulas prontas do catálogo. Só o uso dos alunos.",
     beforeTitle: "Antes das aulas prontas",
-    beforeNote: "Até 04/12, 15h40: cada aula ao vivo gerava o roteiro na hora (Sonnet).",
+    beforeNote:
+      "Até 04/12, 15h40: cada aula ao vivo gerava o roteiro na hora (Sonnet). Sem a gravação do catálogo.",
     callAvgMinutes: "Duração média",
     callClaude: "Claude (tokens) por aula",
     callVoice: "Voz e transcrição (LiveKit) por aula",
