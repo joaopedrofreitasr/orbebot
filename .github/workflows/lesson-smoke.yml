@@ -15,6 +15,7 @@ on:
       - lib/ai/personas.ts
       - lib/math/**
       - lib/chat/**
+      - lib/ai/flashcards.ts
 
 jobs:
   smoke:

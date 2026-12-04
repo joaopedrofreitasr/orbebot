@@ -259,6 +259,14 @@ export function ChatView({ conversationId, title, initial, groups, grade }: Prop
                           >
                             {t.explainAgain}
                           </button>
+                          {topic && (
+                            <Link
+                              href={`/flashcards?tema=${encodeURIComponent(topic.slice(0, 120))}`}
+                              className="inline-flex min-h-11 items-center rounded-pill border border-[#33333a] bg-[#0f0f11] px-4 text-[13px] hover:border-border-strong"
+                            >
+                              {t.makeFlashcards}
+                            </Link>
+                          )}
                         </div>
                       </div>
                     )}

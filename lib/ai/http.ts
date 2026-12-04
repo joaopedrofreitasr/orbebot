@@ -11,6 +11,7 @@ export type ApiErrorCode =
   | "limit_reached"
   | "call_limit_reached"
   | "lesson_failed"
+  | "flashcards_failed"
   | AiErrorCode;
 
 const STATUS: Record<ApiErrorCode, number> = {
@@ -19,6 +20,7 @@ const STATUS: Record<ApiErrorCode, number> = {
   limit_reached: 429,
   call_limit_reached: 429,
   lesson_failed: 502,
+  flashcards_failed: 502,
   not_configured: 503,
   rate_limited: 503,
   overloaded: 503,
@@ -33,6 +35,7 @@ const MESSAGE: Record<ApiErrorCode, string> = {
   limit_reached: e.limitReached,
   call_limit_reached: e.callLimitReached,
   lesson_failed: e.lessonFailed,
+  flashcards_failed: e.flashcardsFailed,
   not_configured: e.notConfigured,
   rate_limited: e.busy,
   overloaded: e.busy,

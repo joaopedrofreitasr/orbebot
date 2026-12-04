@@ -87,3 +87,34 @@ describe.skipIf(!enabled)("chat com a API de verdade (streaming)", () => {
     expect(r.text.length).toBeGreaterThan(20);
   }, 120_000);
 });
+
+describe.skipIf(!enabled)("flashcards com a API de verdade", () => {
+  it.each(["equação do 2º grau", "porcentagem"])(
+    "gera um baralho conferido: %s",
+    async (topic) => {
+      const { generateFlashcards } = await import("@/lib/ai/flashcards");
+      const started = Date.now();
+      let calls = 0;
+      let outTokens = 0;
+      const r = await generateFlashcards({ topic, grade: 1 }, modelFor("fast"), {
+        call: async (input) => {
+          calls++;
+          try {
+            const res = await callClaude(input);
+            outTokens += res.usage.outputTokens;
+            return res;
+          } catch (err) {
+            if (err instanceof AiError) console.log(`smoke[cards ${topic}]: erro ${err.code}`);
+            throw err;
+          }
+        },
+        record: async () => {},
+      });
+      console.log(
+        `smoke[cards ${topic}]: ok=${r.ok}, ${r.ok && r.status === "ok" ? r.cards.length : 0} cartões, ${calls} chamadas, ${outTokens} out, ${Date.now() - started} ms`,
+      );
+      expect(r).toMatchObject({ ok: true, status: "ok" });
+    },
+    180_000,
+  );
+});

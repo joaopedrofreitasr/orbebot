@@ -28,6 +28,10 @@ export const chatInputSchema = z.strictObject({
     .pipe(z.string().min(1).max(2000)),
 });
 
+export const flashcardsInputSchema = z.strictObject({
+  topic: text(3, 120),
+});
+
 export const askInputSchema = z.strictObject({
   /** Título da aula em andamento. */
   topic: text(1, 200),
