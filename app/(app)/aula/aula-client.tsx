@@ -50,16 +50,14 @@ export function AulaClient({
   recorded: CatalogLesson | null;
 }) {
   const [phase, setPhase] = useState<Phase>(() =>
-    // Aula pronta pedida (?aula=) > tema digitado (?tema=) > aulas prontas > voz.
+    // Aula pronta pedida (?aula=) > tema digitado (?tema=) > aula ao vivo.
     recorded
       ? { name: "recorded", lesson: recorded }
       : initialTopic
         ? { name: "loading", topic: initialTopic }
-        : catalog.length > 0
-          ? { name: "library" }
-          : { name: "call" },
+        : { name: "call" },
   );
-  const home: Phase = catalog.length > 0 ? { name: "library" } : { name: "form" };
+  const home: Phase = { name: "call" };
   const started = useRef(false);
 
   // Aberta com ?tema=: já pede a aula (uma vez, mesmo no modo estrito do React).
@@ -95,7 +93,12 @@ export function AulaClient({
   }
 
   if (phase.name === "call") {
-    return <CallLesson onPreferText={() => setPhase({ name: "form" })} />;
+    return (
+      <CallLesson
+        onPreferText={() => setPhase({ name: "form" })}
+        onLibrary={catalog.length > 0 ? () => setPhase({ name: "library" }) : undefined}
+      />
+    );
   }
 
   if (phase.name === "lesson") {
@@ -110,9 +113,9 @@ export function AulaClient({
   }
 
   return (
-    <div className="flex min-h-dvh flex-col px-4 py-5 sm:px-6">
+    <div className="flex min-h-[calc(100dvh-8rem)] flex-col">
       <LessonHeader />
-      <main id="conteudo" className="flex flex-1 items-center justify-center py-8">
+      <div className="flex flex-1 items-center justify-center py-8">
         {phase.name === "form" && (
           <div className="flex w-full flex-col items-center gap-6">
             <TopicForm onSubmit={start} />
@@ -140,7 +143,7 @@ export function AulaClient({
             <PrimaryButton onClick={() => setPhase({ name: "form" })}>{t.otherTopic}</PrimaryButton>
           </Message>
         )}
-      </main>
+      </div>
     </div>
   );
 }

@@ -14,7 +14,9 @@ import {
 import { figureGuide } from "@/components/whiteboard/figure-guide";
 import { boardLayoutGuide } from "@/components/whiteboard/layout-guide";
 import { FIGURE_ELEMENTS, FIGURE_FIELDS } from "@/components/whiteboard/figures";
+import { CATALOG_TITLES as AGENT_CATALOG_TITLES } from "@/agent/src/catalog";
 import { ORBE_PERSONA as AGENT_PERSONA } from "@/agent/src/persona";
+import { CATALOG_TOPICS } from "@/lib/catalog/topics";
 import { estimateCostUsd as agentCost } from "@/agent/src/pricing";
 import { ORBE_PERSONA } from "./personas";
 import { ACTION_TYPES } from "@/components/whiteboard/schema";
@@ -63,5 +65,9 @@ describe("agente de voz em sincronia com o app", () => {
 
   it("monta a lousa com o mesmo guia de layout", () => {
     expect(agentBoardLayoutGuide()).toBe(boardLayoutGuide());
+  });
+
+  it("conhece os mesmos temas das aulas prontas", () => {
+    expect([...AGENT_CATALOG_TITLES]).toEqual(CATALOG_TOPICS.map((t) => t.title));
   });
 });

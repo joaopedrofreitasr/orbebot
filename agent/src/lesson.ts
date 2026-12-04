@@ -165,7 +165,7 @@ export function createLessonTools(lesson: ScriptedLesson) {
         tema: z
           .string()
           .describe(
-            'Tema da aula, curto e claro (ex.: "Teorema de Pitágoras", "Equação do 2º grau").',
+            'Tema da aula. Se for um dos temas de "Aulas prontas", o título exatamente como está na lista; senão, curto e claro (ex.: "Teorema de Pitágoras").',
           ),
       }),
       execute: async ({ tema }: { tema: string }, { ctx }) => {

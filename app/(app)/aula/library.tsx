@@ -31,9 +31,9 @@ export function Library({
   })).filter((tr) => tr.items.length > 0);
 
   return (
-    <div className="flex min-h-dvh flex-col gap-6 px-4 py-5 sm:px-6">
+    <div className="flex flex-col gap-6">
       <LessonHeader label={t.title} />
-      <main id="conteudo" className="mx-auto flex w-full max-w-[1100px] flex-col gap-6">
+      <div className="mx-auto flex w-full max-w-[1100px] flex-col gap-6">
         <section className="flex flex-col items-start gap-4 rounded-card-lg border border-border bg-panel p-5 sm:flex-row sm:items-center sm:p-6">
           <Mascot size={88} priority />
           <div className="flex-1">
@@ -116,7 +116,7 @@ export function Library({
             </ul>
           </section>
         ))}
-      </main>
+      </div>
     </div>
   );
 }

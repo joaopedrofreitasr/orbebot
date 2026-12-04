@@ -12,6 +12,9 @@ describe("matchCatalogTitle", () => {
     expect(matchCatalogTitle("equacao do 2º grau", items)).toBe("equacao-2-grau");
     expect(matchCatalogTitle("Teorema de Pitágoras!", items)).toBe("pitagoras");
   });
+  it("acha o título dentro de um pedido maior", () => {
+    expect(matchCatalogTitle("quero uma aula de equação do 2º grau", items)).toBe("equacao-2-grau");
+  });
   it("não acha tema diferente", () => {
     expect(matchCatalogTitle("Função afim", items)).toBeNull();
   });

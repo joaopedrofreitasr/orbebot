@@ -1,4 +1,5 @@
 import { boardLayoutGuide, figureGuide } from "./board-contract.js";
+import { catalogRules } from "./catalog.js";
 /**
  * Prompts do Orbe na call de voz.
  *
@@ -83,7 +84,7 @@ export function callInstructions(grade: Grade | null): string {
   const level = grade
     ? `O aluno está no ${grade}º ano do ensino médio.`
     : "O ano do aluno não foi informado: comece num nível de ensino médio e ajuste pelo que ele responder.";
-  return `${ORBE_PERSONA}\n\n${CALL_RULES}\n\n${LESSON_RULES}\n\n${BOARD_RULES}\n\n${level}`;
+  return `${ORBE_PERSONA}\n\n${CALL_RULES}\n\n${LESSON_RULES}\n\n${catalogRules()}\n\n${BOARD_RULES}\n\n${level}`;
 }
 
 /** Jeitos de abrir a aula: um é sorteado a cada call, para o Orbe não repetir sempre a mesma frase. */
@@ -124,7 +125,7 @@ export function greetingInstructions(now: Date = new Date(), random: () => numbe
     sayName
       ? "Diga seu nome (Orbe) de um jeito natural, sem se apresentar formalmente."
       : "Não precisa dizer seu nome.",
-    "Termine perguntando, com suas palavras, o que o aluno quer aprender ou estudar hoje.",
+    "Termine perguntando, com suas palavras, qual tema o aluno quer estudar hoje.",
     'Não use frases prontas como "Oi, eu sou o Orbe, tudo bem?". Fale como uma pessoa real, com no máximo duas frases curtas.',
   ].join(" ");
 }

@@ -1,12 +1,10 @@
 "use client";
 
 import { AudioLines, Clock, Hand, MessageCircleQuestion, Send, Square } from "lucide-react";
-import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { z } from "zod";
 import { inputClass } from "@/components/forms/field";
 import { Mascot } from "@/components/ui/mascot";
-import { OrbeLogoIcon } from "@/components/ui/orbe-logo";
 import { Pill } from "@/components/ui/pill";
 import { Board } from "@/components/whiteboard/board";
 import { StepProgress } from "@/components/whiteboard/lesson-player";
@@ -22,7 +20,7 @@ import { cn } from "@/lib/utils";
 
 const t = messages.lesson;
 
-/** Barra superior: logo, "Aula ao vivo · Matemática", cronômetro e Encerrar. */
+/** Barra superior: "Aula ao vivo · Matemática", cronômetro e Encerrar. */
 export function LessonHeader({
   elapsed,
   onEnd,
@@ -34,11 +32,7 @@ export function LessonHeader({
 }) {
   return (
     <header className="flex flex-wrap items-center justify-between gap-3">
-      <Link href="/" className="inline-flex items-center gap-3 rounded-field text-text">
-        <OrbeLogoIcon />
-        <span className="text-2xl font-semibold tracking-tight">{messages.app.name}</span>
-      </Link>
-      <p className="order-last inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-pill border border-border bg-panel px-5 text-sm sm:order-none sm:w-auto">
+      <p className="inline-flex min-h-11 items-center gap-2 rounded-pill border border-border bg-panel px-5 text-sm">
         <AudioLines className="size-4" aria-hidden="true" />
         <span className="font-medium text-text">{label}</span>
         <span className="text-muted" aria-hidden="true">
@@ -208,10 +202,10 @@ export function LiveLesson({
     );
 
   return (
-    <div className="flex min-h-dvh flex-col gap-5 px-4 py-5 sm:px-6">
+    <div className="flex flex-col gap-5">
       <LessonHeader elapsed={elapsed} onEnd={end} label={label} />
 
-      <main id="conteudo" className="grid flex-1 gap-5 lg:grid-cols-[300px_minmax(0,1fr)]">
+      <div className="grid flex-1 gap-5 lg:grid-cols-[300px_minmax(0,1fr)]">
         {/* Orbe e plano da aula */}
         <aside className="order-2 flex flex-col gap-5 lg:order-1">
           <section className="relative hidden overflow-hidden rounded-card border border-border bg-panel lg:block">
@@ -281,7 +275,7 @@ export function LiveLesson({
           {notice && <p className="text-[13px] text-muted">{notice}</p>}
           {c.ended && afterEnd}
         </section>
-      </main>
+      </div>
 
       {/* Pergunta durante a aula (texto; voz numa próxima etapa) */}
       {(ask.state === "open" || ask.state === "sending") && (

@@ -87,6 +87,9 @@ export const messages = {
     lobbyHint:
       "Converse por voz, como numa chamada. O Orbe cumprimenta você, pergunta o que quer aprender e explica do seu jeito.",
     join: "Entrar na aula",
+    library: "Aulas prontas",
+    idleCaption: "Clique em Entrar na aula e me diga o tema que você quer estudar.",
+    saySubject: "Diga o tema que você quer estudar hoje.",
     joining: "Entrando…",
     micNote: "Vamos pedir para usar o microfone. A conversa não é gravada.",
     preferText: "Prefiro digitar um tema",

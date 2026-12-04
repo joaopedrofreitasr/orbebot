@@ -5,6 +5,7 @@ import { getSupabasePublicEnv } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 import { catalogAudioUrl } from "@/lib/voice/recorded-voice";
 import { CLOSING_LINES, closingPath } from "./closings";
+import { topicSlugFor } from "@/lib/progress/compute";
 import { normalizeTitle } from "./topics";
 
 /** Leitura do catálogo pelo aluno (RLS: só o publicado da escola dele). */
@@ -73,5 +74,7 @@ export function matchCatalogTitle(
   items: { slug: string; title: string }[],
 ): string | null {
   const wanted = normalizeTitle(topic);
-  return items.find((i) => normalizeTitle(i.title) === wanted)?.slug ?? null;
+  const exact = items.find((i) => normalizeTitle(i.title) === wanted);
+  // Senão, o título do catálogo contido no pedido ("aula de equação do 2º grau").
+  return exact?.slug ?? topicSlugFor(topic, items);
 }
