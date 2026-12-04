@@ -35,8 +35,8 @@ jobs:
       LIVEKIT_API_SECRET: ${{ secrets.LIVEKIT_API_SECRET }}
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-      # Piloto: só estes temas até a voz e a lousa serem aprovadas. Vazio = todos.
-      CATALOG_ONLY: ${{ inputs.only || 'equacao-2-grau,porcentagem' }}
+      # Vazio = todos os temas de lib/catalog/topics.ts (voz aprovada em 2026-12-04).
+      CATALOG_ONLY: ${{ inputs.only || '' }}
       CATALOG_OUT: ${{ github.workspace }}/catalog-out
     steps:
       - uses: actions/checkout@v4
