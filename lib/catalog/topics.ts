@@ -25,12 +25,18 @@ export const CATALOG_TRACKS = [
 
 export type CatalogTrackSlug = (typeof CATALOG_TRACKS)[number]["slug"];
 
+/** Duração alvo da aula (curta ≈ 3 min, média ≈ 5, longa ≈ 8). Sem: formato antigo (~2 min). */
+export type CatalogLength = "short" | "medium" | "long";
+
 export type CatalogTopic = {
   slug: string;
   track: CatalogTrackSlug;
   grade: 1 | 2 | 3;
   title: string;
   request: string;
+  /** Tema que agrupa os subtemas (ex.: "Frações"). */
+  theme?: string;
+  length?: CatalogLength;
 };
 
 const t = (
@@ -40,6 +46,17 @@ const t = (
   title: string,
   request: string,
 ): CatalogTopic => ({ slug, track, grade, title, request });
+
+/** Subtema do catálogo novo (tema + duração). */
+const sub = (
+  track: CatalogTrackSlug,
+  grade: 1 | 2 | 3,
+  theme: string,
+  length: CatalogLength,
+  slug: string,
+  title: string,
+  request: string,
+): CatalogTopic => ({ slug, track, grade, title, request, theme, length });
 
 export const CATALOG_TOPICS: readonly CatalogTopic[] = [
   // Números e operações
@@ -421,6 +438,187 @@ export const CATALOG_TOPICS: readonly CatalogTopic[] = [
     "circunferencia",
     "Equação da circunferência",
     "equação reduzida da circunferência: centro e raio",
+  ),
+  // Piloto do catálogo de 300 subtemas (docs/catalogo-300.md): duração variável.
+  sub(
+    "numeros",
+    1,
+    "Frações",
+    "medium",
+    "soma-subtracao-fracoes",
+    "Soma e subtração de frações",
+    "soma e subtração de frações com denominadores iguais e diferentes, usando o MMC",
+  ),
+  sub(
+    "numeros",
+    1,
+    "Divisibilidade",
+    "medium",
+    "mmc-mdc",
+    "MMC e MDC",
+    "mínimo múltiplo comum e máximo divisor comum: cálculo pela decomposição em primos e problemas",
+  ),
+  sub(
+    "numeros",
+    1,
+    "Potências e raízes",
+    "medium",
+    "racionalizacao",
+    "Racionalização de denominadores",
+    "racionalização de denominadores com raiz quadrada simples e com binômio (conjugado)",
+  ),
+  sub(
+    "numeros",
+    1,
+    "Porcentagem",
+    "medium",
+    "aumentos-descontos-sucessivos",
+    "Aumentos e descontos sucessivos",
+    "aumentos e descontos percentuais sucessivos com fator multiplicativo",
+  ),
+  sub(
+    "algebra",
+    1,
+    "Produtos e fatoração",
+    "medium",
+    "completar-quadrado",
+    "Completar quadrado",
+    "método de completar quadrado e sua relação com a equação do 2º grau",
+  ),
+  sub(
+    "algebra",
+    1,
+    "Inequações",
+    "long",
+    "inequacoes-produto-quociente",
+    "Inequações produto e quociente",
+    "inequações produto e quociente resolvidas com o quadro de sinais",
+  ),
+  sub(
+    "funcoes",
+    1,
+    "Conceitos",
+    "medium",
+    "dominio-imagem",
+    "Domínio, contradomínio e imagem",
+    "domínio, contradomínio e imagem de uma função, inclusive domínio de funções com frações e raízes",
+  ),
+  sub(
+    "funcoes",
+    1,
+    "Conceitos",
+    "medium",
+    "funcao-composta",
+    "Função composta",
+    "função composta: cálculo de f(g(x)) e g(f(x)) e valores numéricos",
+  ),
+  sub(
+    "funcoes",
+    1,
+    "Função quadrática",
+    "medium",
+    "vertice-parabola",
+    "Vértice da parábola",
+    "coordenadas do vértice da parábola: xv = -b/2a e yv = -Δ/4a, com interpretação no gráfico",
+  ),
+  sub(
+    "funcoes",
+    1,
+    "Logaritmos",
+    "short",
+    "mudanca-de-base",
+    "Mudança de base",
+    "mudança de base de logaritmos e uso na calculadora",
+  ),
+  sub(
+    "funcoes",
+    1,
+    "Logaritmos",
+    "medium",
+    "equacao-logaritmica",
+    "Equação logarítmica",
+    "equações logarítmicas com condição de existência",
+  ),
+  sub(
+    "sequencias",
+    1,
+    "PA",
+    "medium",
+    "soma-pa",
+    "Soma dos termos da PA",
+    "fórmula da soma dos termos de uma progressão aritmética finita e problemas",
+  ),
+  sub(
+    "financeira",
+    1,
+    "Dia a dia",
+    "long",
+    "parcelamento-financiamento",
+    "Parcelamento e financiamento",
+    "parcelamento e financiamento com juros compostos: comparar à vista e a prazo e entender o custo total",
+  ),
+  sub(
+    "geometria-plana",
+    1,
+    "Triângulos",
+    "short",
+    "desigualdade-triangular",
+    "Desigualdade triangular",
+    "condição de existência de um triângulo (desigualdade triangular)",
+  ),
+  sub(
+    "geometria-plana",
+    1,
+    "Áreas",
+    "medium",
+    "area-circulo-setor",
+    "Área do círculo e do setor circular",
+    "área do círculo, da coroa circular e do setor circular",
+  ),
+  sub(
+    "trigonometria",
+    2,
+    "No ciclo",
+    "medium",
+    "relacao-fundamental",
+    "Relação fundamental",
+    "relação fundamental da trigonometria: sen² x + cos² x = 1 e aplicações",
+  ),
+  sub(
+    "trigonometria",
+    2,
+    "Funções e equações",
+    "long",
+    "equacoes-trigonometricas",
+    "Equações trigonométricas",
+    "equações trigonométricas em seno, cosseno e tangente no intervalo de 0 a 2π e solução geral",
+  ),
+  sub(
+    "geometria-espacial",
+    2,
+    "Sólidos",
+    "long",
+    "tronco-de-cone",
+    "Tronco de cone",
+    "tronco de cone: geratriz, área lateral, área total e volume",
+  ),
+  sub(
+    "analitica",
+    3,
+    "Reta",
+    "medium",
+    "distancia-ponto-reta",
+    "Distância de ponto a reta",
+    "distância de um ponto a uma reta na geometria analítica",
+  ),
+  sub(
+    "contagem",
+    2,
+    "Contagem",
+    "short",
+    "permutacao-repeticao",
+    "Permutação com repetição",
+    "permutação com elementos repetidos (anagramas com letras repetidas)",
   ),
 ];
 

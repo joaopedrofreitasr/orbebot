@@ -26,7 +26,7 @@ let cached: Anthropic | null = null;
 function getClient(): Anthropic {
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) throw new AiError("not_configured", "ANTHROPIC_API_KEY não configurada.");
-  cached ??= new Anthropic({ apiKey, maxRetries: 2, timeout: 120_000 });
+  cached ??= new Anthropic({ apiKey, maxRetries: 2, timeout: 300_000 });
   return cached;
 }
 

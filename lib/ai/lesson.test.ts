@@ -61,6 +61,15 @@ describe("generateLesson", () => {
     expect(calls[0]?.messages[0]?.content).toContain('"""Equação do 1º grau"""');
   });
 
+  it("aula do catálogo com duração: pede a faixa de passos e não muda o cache antigo", async () => {
+    const { d, calls } = deps([reply({ status: "ok", ...linear, check: goodCheck })]);
+    await generateLesson({ ...req, length: "long" }, "claude-sonnet-5-5", d);
+    expect(calls[0]?.messages[0]?.content).toContain("de 24 a 32 passos");
+    expect(calls[0]?.maxTokens).toBe(24_000);
+    expect(lessonRequestHash({ ...req, length: "long" })).not.toBe(lessonRequestHash(req));
+    expect(lessonRequestHash({ ...req, length: undefined })).toBe(lessonRequestHash(req));
+  });
+
   it("conta errada: refaz uma vez explicando o erro", async () => {
     const wrong = structuredClone(linear);
     wrong.steps[3] = { say: "Errado.", plan_index: 1, do: [{ type: "write", latex: "2x = 9" }] };

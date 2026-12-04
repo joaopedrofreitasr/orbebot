@@ -113,7 +113,7 @@ async function content(db: Admin) {
 
     if (!script) {
       const r = await generateLesson(
-        { topic: topic.request, grade: topic.grade },
+        { topic: topic.request, grade: topic.grade, length: topic.length },
         modelFor("default"),
         { call: callClaude, record: (m, u) => record(m, u, "lesson") },
       );
