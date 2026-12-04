@@ -6,12 +6,18 @@ import type { AiErrorCode } from "./client";
 const e = messages.ai.errors;
 
 export type ApiErrorCode =
-  "unauthorized" | "invalid_input" | "limit_reached" | "lesson_failed" | AiErrorCode;
+  | "unauthorized"
+  | "invalid_input"
+  | "limit_reached"
+  | "call_limit_reached"
+  | "lesson_failed"
+  | AiErrorCode;
 
 const STATUS: Record<ApiErrorCode, number> = {
   unauthorized: 401,
   invalid_input: 400,
   limit_reached: 429,
+  call_limit_reached: 429,
   lesson_failed: 502,
   not_configured: 503,
   rate_limited: 503,
@@ -25,6 +31,7 @@ const MESSAGE: Record<ApiErrorCode, string> = {
   unauthorized: e.unauthorized,
   invalid_input: e.invalidInput,
   limit_reached: e.limitReached,
+  call_limit_reached: e.callLimitReached,
   lesson_failed: e.lessonFailed,
   not_configured: e.notConfigured,
   rate_limited: e.busy,

@@ -217,6 +217,8 @@ export const messages = {
       notConfigured: "A IA do Orbe ainda não está configurada neste ambiente.",
       limitReached:
         "Você usou todo o Orbe de hoje. Volte amanhã: suas aulas prontas continuam disponíveis.",
+      callLimitReached:
+        "Você usou todos os minutos de aula por voz de hoje. Volte amanhã, ou siga digitando um tema.",
       busy: "O Orbe está com muita gente agora. Espere um minuto e tente de novo.",
       refused: "Não consigo ajudar com esse pedido. Que tal escolher um tema de matemática?",
       lessonFailed:

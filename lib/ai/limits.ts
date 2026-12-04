@@ -6,6 +6,9 @@ import { z } from "zod";
  *   - passou do limite: avisa e usa o modelo menor (Haiku);
  *   - passou do teto (padrão 2× o limite): bloqueia até o dia seguinte.
  * Aulas que vêm do cache não contam (não chamam a API).
+ *
+ * A aula por voz (call) tem um limite próprio, em minutos por dia
+ * (AI_DAILY_CALL_MINUTES): os tokens dela não entram na conta acima.
  */
 
 export type LimitConfig = {
@@ -45,6 +48,16 @@ export function evaluateLimit(used: DailyUsage, cfg: LimitConfig): LimitDecision
     return { status: "blocked" };
   if (used.messages >= cfg.messages || used.tokens >= cfg.tokens) return { status: "degraded" };
   return { status: "ok" };
+}
+
+/** Minutos de aula por voz por dia (padrão 60). */
+export function callMinutesPerDay(): number {
+  return envInt(process.env.AI_DAILY_CALL_MINUTES, 60);
+}
+
+/** A aula por voz pode começar? (segundos de voz usados hoje × teto em minutos) */
+export function evaluateCallLimit(callSeconds: number, minutesPerDay: number): LimitDecision {
+  return callSeconds >= minutesPerDay * 60 ? { status: "blocked" } : { status: "ok" };
 }
 
 /** Início do dia de hoje em Brasília (UTC−3, sem horário de verão desde 2019), em ISO. */

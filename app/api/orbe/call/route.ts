@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { checkDailyLimit } from "@/lib/ai/daily-usage";
+import { checkCallLimit } from "@/lib/ai/daily-usage";
 import { apiError, withApiErrors } from "@/lib/ai/http";
 import { createCallTicket } from "@/lib/livekit/token";
 import { createClient } from "@/lib/supabase/server";
@@ -13,7 +13,7 @@ const profileRow = z.object({
 /**
  * POST /api/orbe/call
  * Entrega o "ingresso" da aula por voz: só para aluno logado e dentro do
- * limite diário. A sala já nasce com o agente Orbe chamado.
+ * limite diário de minutos de voz (AI_DAILY_CALL_MINUTES). A sala já nasce com o agente Orbe chamado.
  */
 export const POST = withApiErrors(async () => {
   const supabase = await createClient();
@@ -27,8 +27,8 @@ export const POST = withApiErrors(async () => {
   );
   if (!profile.success) return apiError("failed");
 
-  const limit = await checkDailyLimit(userId);
-  if (limit.status === "blocked") return apiError("limit_reached");
+  const limit = await checkCallLimit(userId);
+  if (limit.status === "blocked") return apiError("call_limit_reached");
 
   const ticket = await createCallTicket({
     userId,
