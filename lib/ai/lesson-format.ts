@@ -60,10 +60,21 @@ export function parseLessonResponse(text: string): ParsedLesson {
   const check = mathCheckSchema.safeParse(env.data.check);
   const errors = [
     ...(script.ok ? [] : script.errors),
+    ...(script.ok && !endsWithExercise(script.script)
+      ? [
+          'O último passo precisa escrever o exercício do aluno na lousa: "clear", "title" ("Sua vez") e "example" com o enunciado.',
+        ]
+      : []),
     ...(check.success ? [] : ["O bloco check está em formato inválido."]),
   ];
   if (!script.ok || !check.success || errors.length > 0) return { ok: false, errors };
   return { ok: true, status: "ok", script: script.script, check: check.data };
+}
+
+/** O exercício final ("sua vez") aparece escrito na lousa, não só falado. */
+export function endsWithExercise(script: LessonScript): boolean {
+  const last = script.steps.at(-1);
+  return last?.do.some((a) => a.type === "example") ?? false;
 }
 
 const flatFigure = z.object({

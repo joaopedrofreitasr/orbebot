@@ -4,8 +4,24 @@ import { AiError, type CallInput, type CallResult } from "./client";
 import { generateLesson, lessonRequestHash, normalizeTopic, type GenerateDeps } from "./lesson";
 import { parseLessonResponse } from "./lesson-format";
 
-const linear = SAMPLE_LESSONS.find((l) => l.id === "linear")?.script;
-if (!linear) throw new Error("sem aula");
+const sample = SAMPLE_LESSONS.find((l) => l.id === "linear")?.script;
+if (!sample) throw new Error("sem aula");
+// Roteiro gerado termina com o exercício do aluno escrito na lousa.
+const linear = {
+  ...sample,
+  steps: [
+    ...sample.steps,
+    {
+      say: "Sua vez: resolva três x menos cinco igual a dez.",
+      plan_index: sample.plan.length - 1,
+      do: [
+        { type: "clear" as const },
+        { type: "title" as const, text: "Sua vez" },
+        { type: "example" as const, text: "Resolva: 3x - 5 = 10" },
+      ],
+    },
+  ],
+};
 
 const goodCheck = {
   variable: "x",
@@ -184,5 +200,16 @@ describe("extractJson", () => {
     expect(extractJson('```json\n{"a":1}\n```')).toBe('{"a":1}');
     expect(extractJson('Aqui está: {"a":{"b":2}} pronto')).toBe('{"a":{"b":2}}');
     expect(extractJson("sem json")).toBe("sem json");
+  });
+});
+
+describe("exercício final na lousa", () => {
+  it("recusa roteiro cujo exercício final não está escrito", async () => {
+    const { parseLessonResponse } = await import("./lesson-format");
+    const r = parseLessonResponse(JSON.stringify({ status: "ok", ...sample, check: goodCheck }));
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.errors.join(" ")).toContain("Sua vez");
+    const ok = parseLessonResponse(JSON.stringify({ status: "ok", ...linear, check: goodCheck }));
+    expect(ok.ok).toBe(true);
   });
 });

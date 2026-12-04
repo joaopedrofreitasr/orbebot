@@ -29,7 +29,7 @@ export function normalizeTopic(topic: string): string {
 /** Chave do cache: sha256 do pedido normalizado (com versão do prompt). */
 export function lessonRequestHash(req: LessonRequest): string {
   return createHash("sha256")
-    .update(`lesson:v1|${req.grade}|${normalizeTopic(req.topic)}`)
+    .update(`lesson:v2|${req.grade}|${normalizeTopic(req.topic)}`)
     .digest("hex");
 }
 
