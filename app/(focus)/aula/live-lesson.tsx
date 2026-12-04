@@ -105,6 +105,7 @@ export function LiveLesson({
   onRaiseHand,
   onFinished,
   afterEnd,
+  closing,
 }: {
   script: LessonScript;
   notice: string | null;
@@ -119,6 +120,8 @@ export function LiveLesson({
   onFinished?: () => void;
   /** Conteúdo mostrado abaixo da lousa quando a aula acaba. */
   afterEnd?: ReactNode;
+  /** Frase final do Orbe (falada e na legenda) quando a aula acaba. */
+  closing?: string | null;
 }) {
   const c = useLessonControls(script, voice);
   const finishedRef = useRef(false);
@@ -129,6 +132,13 @@ export function LiveLesson({
     }
   }, [c.ended, onFinished]);
   const { state } = c.player;
+  // Fala a frase final uma vez (se a voz estiver ligada).
+  const spokenRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!c.ended || !closing || spokenRef.current === closing) return;
+    spokenRef.current = closing;
+    if (c.voiceActive) void c.voice.speak(closing, { rate: c.speed });
+  }, [c.ended, closing, c.voiceActive, c.voice, c.speed]);
   const elapsed = useElapsedSeconds();
   const [ask, setAsk] = useState<Ask>({ state: "closed" });
   const [askError, setAskError] = useState<string | null>(null);
@@ -192,7 +202,8 @@ export function LiveLesson({
       t.askThinking
     ) : (
       <>
-        <span className="font-semibold text-text">{t.answerPrefix}</span> {state.caption}
+        <span className="font-semibold text-text">{t.answerPrefix}</span>{" "}
+        {c.ended && closing ? closing : state.caption}
       </>
     );
 

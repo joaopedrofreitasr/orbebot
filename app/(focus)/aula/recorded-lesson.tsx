@@ -25,15 +25,27 @@ export function RecordedLesson({
   onRaiseHand: () => void;
   onEnd: () => void;
 }) {
-  const voice = useMemo(() => new RecordedVoice(lesson.clips, new BrowserVoice()), [lesson.clips]);
+  const voice = useMemo(
+    () => new RecordedVoice([...lesson.clips, ...lesson.closings], new BrowserVoice()),
+    [lesson.clips, lesson.closings],
+  );
   const [pack, setPack] = useState<LessonPack | "loading" | null>(null);
+  const [closing, setClosing] = useState<string | null>(null);
 
   const onFinished = useCallback(() => {
     setPack("loading");
     void claimLessonPack(lesson.slug)
       .catch((): LessonPack => ({ ok: false }))
-      .then(setPack);
-  }, [lesson.slug]);
+      .then((p) => {
+        setPack(p);
+        // Só anuncia o material quando ele está mesmo pronto.
+        const all = p.ok && p.deckId && p.setId && p.materialId;
+        const lines = lesson.closings;
+        if (all && lines.length) {
+          setClosing(lines[Math.floor(Math.random() * lines.length)]?.text ?? null);
+        }
+      });
+  }, [lesson.slug, lesson.closings]);
 
   return (
     <LiveLesson
@@ -44,6 +56,7 @@ export function RecordedLesson({
       onRaiseHand={onRaiseHand}
       onEnd={onEnd}
       onFinished={onFinished}
+      closing={closing}
       afterEnd={<PackPanel pack={pack} />}
     />
   );

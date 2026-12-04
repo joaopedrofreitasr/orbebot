@@ -11,6 +11,7 @@ on:
   push:
     paths:
       - lib/catalog/topics.ts
+      - lib/catalog/closings.ts
       - scripts/catalog/**
       - agent/src/record-audio.ts
       - .github/workflows/catalog-build.yml

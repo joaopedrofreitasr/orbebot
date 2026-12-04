@@ -23,6 +23,7 @@ import { generateMaterial } from "@/lib/ai/materials";
 import { modelFor } from "@/lib/ai/models";
 import { estimateCostUsd, type TokenUsage } from "@/lib/ai/pricing";
 import { generateQuestions } from "@/lib/ai/questions";
+import { CLOSING_LINES, CLOSING_SLUG, closingPath, closingsVersion } from "@/lib/catalog/closings";
 import { CATALOG_TOPICS, type CatalogTopic } from "@/lib/catalog/topics";
 
 const OUT = process.env.CATALOG_OUT ?? "catalog-out";
@@ -201,6 +202,15 @@ async function content(db: Admin) {
     if (audioMissing) pending.push({ slug: topic.slug, says: script.steps.map((s) => s.say) });
   });
 
+  // Frases de encerramento: gravadas uma vez por versão do texto.
+  const { data: closingFiles } = await db.storage
+    .from(BUCKET)
+    .list(`${CLOSING_SLUG}/${closingsVersion()}`, { limit: 100 });
+  if ((closingFiles?.length ?? 0) < CLOSING_LINES.length) {
+    pending.push({ slug: CLOSING_SLUG, says: [...CLOSING_LINES] });
+    console.log(`catalogo[${CLOSING_SLUG}]: ${CLOSING_LINES.length} frases para gravar`);
+  }
+
   mkdirSync(OUT, { recursive: true });
   writeFileSync(join(OUT, "pending.json"), JSON.stringify(pending));
   console.log(
@@ -218,6 +228,20 @@ async function publish(db: Admin) {
   const stamp = Date.now().toString(36);
 
   await pool(Object.entries(manifest), CONCURRENCY, async ([slug, rec]) => {
+    if (slug === CLOSING_SLUG) {
+      // Caminho fixo por versão do texto (o navegador calcula o mesmo caminho).
+      let ok = 0;
+      for (const [i, step] of rec.steps.entries()) {
+        const local = join(OUT, "audio", slug, step.file.replace(/\.wav$/, ".mp3"));
+        const { error } = await db.storage
+          .from(BUCKET)
+          .upload(closingPath(i), readFileSync(local), { contentType: "audio/mpeg", upsert: true });
+        if (error) console.log(`publicar[${slug}]: upload falhou (${error.name})`);
+        else ok++;
+      }
+      console.log(`publicar[${slug}]: ${ok} frases`);
+      return;
+    }
     const steps: { path: string; ms: number }[] = [];
     for (const step of rec.steps) {
       const mp3 = step.file.replace(/\.wav$/, ".mp3");

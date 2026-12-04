@@ -4,6 +4,7 @@ import { parseLessonScript, type LessonScript } from "@/components/whiteboard/sc
 import { getSupabasePublicEnv } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 import { catalogAudioUrl } from "@/lib/voice/recorded-voice";
+import { CLOSING_LINES, closingPath } from "./closings";
 import { normalizeTitle } from "./topics";
 
 /** Leitura do catálogo pelo aluno (RLS: só o publicado da escola dele). */
@@ -15,6 +16,8 @@ export type CatalogLesson = {
   title: string;
   script: LessonScript;
   clips: { text: string; url: string }[];
+  /** Frases de encerramento gravadas (o Orbe fala uma no fim). */
+  closings: { text: string; url: string }[];
 };
 
 const listRows = z.array(
@@ -57,7 +60,11 @@ export async function getCatalogLesson(slug: string): Promise<CatalogLesson | nu
         return a ? [{ text: step.say, url: catalogAudioUrl(url, a.path) }] : [];
       })
     : [];
-  return { slug: row.data.slug, title: row.data.title, script: parsed.script, clips };
+  const closings = CLOSING_LINES.map((text, i) => ({
+    text,
+    url: catalogAudioUrl(url, closingPath(i)),
+  }));
+  return { slug: row.data.slug, title: row.data.title, script: parsed.script, clips, closings };
 }
 
 /** Aula do catálogo cujo título bate com o pedido (para a call e a aula por texto). */
