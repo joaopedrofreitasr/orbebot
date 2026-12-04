@@ -427,3 +427,14 @@ export const CATALOG_TOPICS: readonly CatalogTopic[] = [
 export function catalogTopic(slug: string): CatalogTopic | undefined {
   return CATALOG_TOPICS.find((x) => x.slug === slug);
 }
+
+/** Título sem acento, caixa ou pontuação (para comparar temas). */
+export function normalizeTitle(s: string): string {
+  return s
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9º° ]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}

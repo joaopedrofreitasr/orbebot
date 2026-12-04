@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { StudyTimer } from "@/components/progress/study-timer";
 import { z } from "zod";
 import { ChatView } from "@/components/chat/chat-view";
 import type { ChatEntry } from "@/components/chat/use-chat";
@@ -20,9 +21,12 @@ const messageRows = z.array(
 /** Chat com o Orbe. `?c=<id>` abre uma conversa; sem ele, conversa nova. */
 export default function ChatPage({ searchParams }: PageProps<"/chat">) {
   return (
-    <Suspense fallback={<div className="min-h-dvh" aria-busy="true" />}>
-      <ChatLoader searchParams={searchParams} />
-    </Suspense>
+    <>
+      <StudyTimer kind="chat" />
+      <Suspense fallback={<div className="min-h-dvh" aria-busy="true" />}>
+        <ChatLoader searchParams={searchParams} />
+      </Suspense>
+    </>
   );
 }
 

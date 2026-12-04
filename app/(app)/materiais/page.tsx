@@ -2,6 +2,7 @@ import { ArrowLeft, Layers, ListChecks, Play, Plus, Trash2 } from "lucide-react"
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { StudyTimer } from "@/components/progress/study-timer";
 import { z } from "zod";
 import { GenerateMaterial } from "@/components/materials/generate-material";
 import { MaterialView } from "@/components/materials/material-view";
@@ -41,9 +42,12 @@ type Item = { id: string; topic: string; reviewed: boolean; material: MaterialCo
 /** Materiais. `?m=<id>` abre um material; `?tipo=` filtra; `?tema=` preenche o gerador. */
 export default function MaterialsPage({ searchParams }: PageProps<"/materiais">) {
   return (
-    <Suspense fallback={<div className="min-h-dvh" aria-busy="true" />}>
-      <MaterialsLoader searchParams={searchParams} />
-    </Suspense>
+    <>
+      <StudyTimer kind="materials" />
+      <Suspense fallback={<div className="min-h-dvh" aria-busy="true" />}>
+        <MaterialsLoader searchParams={searchParams} />
+      </Suspense>
+    </>
   );
 }
 

@@ -458,4 +458,54 @@ export const messages = {
     reviewMistakes: "Revisar meus erros nos flashcards",
     newSet: "Praticar mais este tema",
   },
+  progress: {
+    title: "Progresso e trilha",
+    subtitle: "O Orbe ajusta o caminho conforme você acerta e erra.",
+    subject: "Matemática",
+    tracksLabel: "Trilhas",
+    trackTitle: (name: string) => `Trilha de ${name}`,
+    trackCount: (done: number, total: number) =>
+      `${done} de ${total} ${total === 1 ? "tópico concluído" : "tópicos concluídos"}`,
+    statusDone: "concluído",
+    statusCurrent: "em andamento",
+    statusTodo: "a fazer",
+    mastery: (p: number) => `${p}% de domínio`,
+    noAnswers: "sem questões ainda",
+    continue: "Continuar",
+    practice: "Praticar",
+    orbe: "Orbe:",
+    hintStart: (t: string) =>
+      `comece por ${t}: assista à aula pronta e depois pratique com as questões.`,
+    hintContinue: (t: string, missing: number, p: number | null) =>
+      missing > 0
+        ? `faltam ${missing} ${missing === 1 ? "questão" : "questões"} em ${t} para eu ver como você está.`
+        : `você está com ${p ?? 0}% em ${t}. Com 70% o tópico fica concluído.`,
+    hintReview: (t: string, p: number) =>
+      ` ${t} está com ${p}% de domínio, então vale uma revisão antes de seguir.`,
+    hintComplete: "você concluiu esta trilha inteira. Escolha outra trilha acima!",
+    weekTitle: "Tempo de estudo na semana",
+    weekEmpty: "O tempo aparece aqui conforme você estuda no Orbe.",
+    today: "Hoje",
+    weekdays: ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"],
+    achievementsTitle: "Conquistas",
+    achievementsEmpty: "Suas conquistas aparecem aqui. A primeira está bem perto!",
+    achievement: {
+      streak: (n: number) => ({ title: `${n} dias seguidos`, hint: "sequência de estudo" }),
+      answered: (n: number) => ({ title: `Resolveu ${n} questões`, hint: "marco de prática" }),
+      run: (n: number) => ({ title: `${n} acertos seguidos`, hint: "sem errar nenhuma" }),
+      cards: (n: number) => ({ title: `Revisou ${n} cartões`, hint: "flashcards em dia" }),
+      topics: (n: number) => ({
+        title: n === 1 ? "Primeiro tópico concluído" : `${n} tópicos concluídos`,
+        hint: "domínio de 70% ou mais",
+      }),
+    },
+    next: (title: string) => `Próxima: ${title}`,
+    nextLeft: (left: number) => `falta${left === 1 ? "" : "m"} ${left}`,
+    stats: {
+      streak: "dias seguidos",
+      answered: "questões resolvidas",
+      accuracy: "de acerto",
+      cards: "cartões revisados",
+    },
+  },
 } as const;

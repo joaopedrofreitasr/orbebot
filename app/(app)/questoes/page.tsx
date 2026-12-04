@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { StudyTimer } from "@/components/progress/study-timer";
 import { z } from "zod";
 import { GenerateSet } from "@/components/questions/generate-set";
 import { QuestionRunner, type RunnerQuestion } from "@/components/questions/question-runner";
@@ -38,9 +39,12 @@ const attemptRows = z.array(
 /** Questões. `?s=<id>` abre um conjunto; `?tema=` abre o gerador já preenchido. */
 export default function QuestionsPage({ searchParams }: PageProps<"/questoes">) {
   return (
-    <Suspense fallback={<div className="min-h-dvh" aria-busy="true" />}>
-      <QuestionsLoader searchParams={searchParams} />
-    </Suspense>
+    <>
+      <StudyTimer kind="questions" />
+      <Suspense fallback={<div className="min-h-dvh" aria-busy="true" />}>
+        <QuestionsLoader searchParams={searchParams} />
+      </Suspense>
+    </>
   );
 }
 

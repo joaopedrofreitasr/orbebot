@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { StudyTimer } from "@/components/progress/study-timer";
 import { z } from "zod";
 import { DeckList } from "@/components/flashcards/deck-list";
 import { GenerateDeck } from "@/components/flashcards/generate-deck";
@@ -31,9 +32,12 @@ const stateRows = z.array(
 /** Flashcards. `?d=<id>` abre um baralho; `?todos=1` estuda mesmo sem vencidos; `?tema=` abre o gerador. */
 export default function FlashcardsPage({ searchParams }: PageProps<"/flashcards">) {
   return (
-    <Suspense fallback={<div className="min-h-dvh" aria-busy="true" />}>
-      <FlashcardsLoader searchParams={searchParams} />
-    </Suspense>
+    <>
+      <StudyTimer kind="flashcards" />
+      <Suspense fallback={<div className="min-h-dvh" aria-busy="true" />}>
+        <FlashcardsLoader searchParams={searchParams} />
+      </Suspense>
+    </>
   );
 }
 

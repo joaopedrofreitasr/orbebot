@@ -4,6 +4,7 @@ import { parseLessonScript, type LessonScript } from "@/components/whiteboard/sc
 import { getSupabasePublicEnv } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 import { catalogAudioUrl } from "@/lib/voice/recorded-voice";
+import { normalizeTitle } from "./topics";
 
 /** Leitura do catálogo pelo aluno (RLS: só o publicado da escola dele). */
 
@@ -64,14 +65,6 @@ export function matchCatalogTitle(
   topic: string,
   items: { slug: string; title: string }[],
 ): string | null {
-  const norm = (s: string) =>
-    s
-      .normalize("NFKD")
-      .replace(/[̀-ͯ]/g, "")
-      .toLowerCase()
-      .replace(/[^a-z0-9º° ]/g, " ")
-      .replace(/\s+/g, " ")
-      .trim();
-  const wanted = norm(topic);
-  return items.find((i) => norm(i.title) === wanted)?.slug ?? null;
+  const wanted = normalizeTitle(topic);
+  return items.find((i) => normalizeTitle(i.title) === wanted)?.slug ?? null;
 }
