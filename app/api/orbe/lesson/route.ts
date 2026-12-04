@@ -1,3 +1,4 @@
+import { getCatalogLesson, listCatalog, matchCatalogTitle } from "@/lib/catalog/server";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { parseLessonScript } from "@/components/whiteboard/schema";
@@ -62,6 +63,14 @@ export const POST = withApiErrors(async (request: NextRequest) => {
         cached: true,
       });
     }
+  }
+
+  // 1b) Catálogo: tema com aula pronta usa o roteiro já conferido (sem IA).
+  const catalog = await listCatalog();
+  const slug = matchCatalogTitle(input.data.topic, catalog);
+  const ready = slug ? await getCatalogLesson(slug) : null;
+  if (ready) {
+    return NextResponse.json({ lesson: { id: null, script: ready.script }, cached: true });
   }
 
   // 2) Limite diário.

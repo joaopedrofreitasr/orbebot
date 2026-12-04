@@ -1,8 +1,8 @@
 "use client";
 
-import { AudioLines, Clock, MessageCircleQuestion, Send, Square } from "lucide-react";
+import { AudioLines, Clock, Hand, MessageCircleQuestion, Send, Square } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { z } from "zod";
 import { inputClass } from "@/components/forms/field";
 import { Mascot } from "@/components/ui/mascot";
@@ -17,12 +17,21 @@ import {
 } from "@/components/whiteboard/player-controls";
 import type { LessonScript } from "@/components/whiteboard/schema";
 import { messages } from "@/lib/i18n/pt-BR";
+import type { VoiceProvider } from "@/lib/voice/voice-provider";
 import { cn } from "@/lib/utils";
 
 const t = messages.lesson;
 
 /** Barra superior: logo, "Aula ao vivo · Matemática", cronômetro e Encerrar. */
-export function LessonHeader({ elapsed, onEnd }: { elapsed?: number; onEnd?: () => void }) {
+export function LessonHeader({
+  elapsed,
+  onEnd,
+  label = t.live,
+}: {
+  elapsed?: number;
+  onEnd?: () => void;
+  label?: string;
+}) {
   return (
     <header className="flex flex-wrap items-center justify-between gap-3">
       <Link href="/" className="inline-flex items-center gap-3 rounded-field text-text">
@@ -31,7 +40,7 @@ export function LessonHeader({ elapsed, onEnd }: { elapsed?: number; onEnd?: () 
       </Link>
       <p className="order-last inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-pill border border-border bg-panel px-5 text-sm sm:order-none sm:w-auto">
         <AudioLines className="size-4" aria-hidden="true" />
-        <span className="font-medium text-text">{t.live}</span>
+        <span className="font-medium text-text">{label}</span>
         <span className="text-muted" aria-hidden="true">
           ·
         </span>
@@ -91,12 +100,34 @@ export function LiveLesson({
   script,
   notice,
   onEnd,
+  voice,
+  label,
+  onRaiseHand,
+  onFinished,
+  afterEnd,
 }: {
   script: LessonScript;
   notice: string | null;
   onEnd: () => void;
+  /** Voz da aula (padrão: navegador). Aulas prontas usam a voz gravada. */
+  voice?: VoiceProvider;
+  /** Rótulo do topo (padrão: "Aula ao vivo"). */
+  label?: string;
+  /** "Levantar a mão": chama o Orbe ao vivo. */
+  onRaiseHand?: () => void;
+  /** Chamado uma vez quando a aula chega ao fim. */
+  onFinished?: () => void;
+  /** Conteúdo mostrado abaixo da lousa quando a aula acaba. */
+  afterEnd?: ReactNode;
 }) {
-  const c = useLessonControls(script);
+  const c = useLessonControls(script, voice);
+  const finishedRef = useRef(false);
+  useEffect(() => {
+    if (c.ended && !finishedRef.current) {
+      finishedRef.current = true;
+      onFinished?.();
+    }
+  }, [c.ended, onFinished]);
   const { state } = c.player;
   const elapsed = useElapsedSeconds();
   const [ask, setAsk] = useState<Ask>({ state: "closed" });
@@ -167,7 +198,7 @@ export function LiveLesson({
 
   return (
     <div className="flex min-h-dvh flex-col gap-5 px-4 py-5 sm:px-6">
-      <LessonHeader elapsed={elapsed} onEnd={end} />
+      <LessonHeader elapsed={elapsed} onEnd={end} label={label} />
 
       <main id="conteudo" className="grid flex-1 gap-5 lg:grid-cols-[300px_minmax(0,1fr)]">
         {/* Orbe e plano da aula */}
@@ -237,6 +268,7 @@ export function LiveLesson({
           </p>
 
           {notice && <p className="text-[13px] text-muted">{notice}</p>}
+          {c.ended && afterEnd}
         </section>
       </main>
 
@@ -290,15 +322,31 @@ export function LiveLesson({
         onToggle={toggle}
         className="justify-center"
         extra={
-          <button
-            type="button"
-            onClick={openAsk}
-            disabled={ask.state === "open" || ask.state === "sending"}
-            className="inline-flex min-h-11 items-center gap-2 rounded-pill border border-border-strong bg-panel px-4 text-sm font-semibold text-text transition-[border-color] hover:border-text disabled:opacity-50"
-          >
-            <MessageCircleQuestion className="size-4" aria-hidden="true" />
-            {t.ask}
-          </button>
+          <>
+            <button
+              type="button"
+              onClick={openAsk}
+              disabled={ask.state === "open" || ask.state === "sending"}
+              className="inline-flex min-h-11 items-center gap-2 rounded-pill border border-border-strong bg-panel px-4 text-sm font-semibold text-text transition-[border-color] hover:border-text disabled:opacity-50"
+            >
+              <MessageCircleQuestion className="size-4" aria-hidden="true" />
+              {t.ask}
+            </button>
+            {onRaiseHand && (
+              <button
+                type="button"
+                onClick={() => {
+                  end();
+                  onRaiseHand();
+                }}
+                title={t.raiseHandHint}
+                className="inline-flex min-h-11 items-center gap-2 rounded-pill border border-border-strong bg-panel px-4 text-sm font-semibold text-text transition-[border-color] hover:border-text"
+              >
+                <Hand className="size-4" aria-hidden="true" />
+                {t.raiseHand}
+              </button>
+            )}
+          </>
         }
       />
     </div>

@@ -11,10 +11,15 @@ import { messages } from "@/lib/i18n/pt-BR";
 import { CallLesson } from "./call-lesson";
 import { LiveLesson, LessonHeader } from "./live-lesson";
 import { fetchLessonScript } from "@/components/call/request-lesson";
+import type { CatalogItem, CatalogLesson } from "@/lib/catalog/server";
+import { Library } from "./library";
+import { RecordedLesson } from "./recorded-lesson";
 
 const t = messages.lesson;
 
 type Phase =
+  | { name: "library" }
+  | { name: "recorded"; lesson: CatalogLesson }
   | { name: "call" }
   | { name: "form" }
   | { name: "loading"; topic: string }
@@ -35,23 +40,58 @@ async function requestLesson(topic: string): Promise<Phase> {
   };
 }
 
-export function AulaClient({ initialTopic }: { initialTopic: string | null }) {
+export function AulaClient({
+  initialTopic,
+  catalog,
+  recorded,
+}: {
+  initialTopic: string | null;
+  catalog: CatalogItem[];
+  recorded: CatalogLesson | null;
+}) {
   const [phase, setPhase] = useState<Phase>(() =>
-    // Padrão: aula por voz. Com ?tema= (ou "prefiro digitar"), a aula por texto.
-    initialTopic ? { name: "loading", topic: initialTopic } : { name: "call" },
+    // Aula pronta pedida (?aula=) > tema digitado (?tema=) > aulas prontas > voz.
+    recorded
+      ? { name: "recorded", lesson: recorded }
+      : initialTopic
+        ? { name: "loading", topic: initialTopic }
+        : catalog.length > 0
+          ? { name: "library" }
+          : { name: "call" },
   );
+  const home: Phase = catalog.length > 0 ? { name: "library" } : { name: "form" };
   const started = useRef(false);
 
   // Aberta com ?tema=: já pede a aula (uma vez, mesmo no modo estrito do React).
   useEffect(() => {
-    if (!initialTopic || started.current) return;
+    if (!initialTopic || recorded || started.current) return;
     started.current = true;
     void requestLesson(initialTopic).then(setPhase);
-  }, [initialTopic]);
+  }, [initialTopic, recorded]);
 
   function start(topic: string) {
     setPhase({ name: "loading", topic });
     void requestLesson(topic).then(setPhase);
+  }
+
+  if (phase.name === "library") {
+    return (
+      <Library
+        catalog={catalog}
+        onLive={() => setPhase({ name: "call" })}
+        onType={() => setPhase({ name: "form" })}
+      />
+    );
+  }
+
+  if (phase.name === "recorded") {
+    return (
+      <RecordedLesson
+        lesson={phase.lesson}
+        onRaiseHand={() => setPhase({ name: "call" })}
+        onEnd={() => setPhase(home)}
+      />
+    );
   }
 
   if (phase.name === "call") {
@@ -64,7 +104,7 @@ export function AulaClient({ initialTopic }: { initialTopic: string | null }) {
         key={phase.key}
         script={phase.script}
         notice={phase.degraded ? messages.ai.degraded : phase.cached ? t.cached : null}
-        onEnd={() => setPhase({ name: "form" })}
+        onEnd={() => setPhase(home)}
       />
     );
   }
@@ -76,6 +116,9 @@ export function AulaClient({ initialTopic }: { initialTopic: string | null }) {
         {phase.name === "form" && (
           <div className="flex w-full flex-col items-center gap-6">
             <TopicForm onSubmit={start} />
+            {catalog.length > 0 && (
+              <Pill onClick={() => setPhase({ name: "library" })}>{messages.library.back}</Pill>
+            )}
             <Pill onClick={() => setPhase({ name: "call" })}>
               <PhoneCall className="size-4" aria-hidden="true" />
               {messages.call.preferCall}

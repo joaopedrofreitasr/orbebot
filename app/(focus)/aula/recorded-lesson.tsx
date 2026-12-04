@@ -1,0 +1,103 @@
+"use client";
+
+import { Layers, ListChecks } from "lucide-react";
+import Link from "next/link";
+import { useCallback, useMemo, useState } from "react";
+import { claimLessonPack, type LessonPack } from "@/lib/catalog/actions";
+import type { CatalogLesson } from "@/lib/catalog/server";
+import { messages } from "@/lib/i18n/pt-BR";
+import { BrowserVoice } from "@/lib/voice/browser-voice";
+import { RecordedVoice } from "@/lib/voice/recorded-voice";
+import { LiveLesson } from "./live-lesson";
+
+const t = messages.library;
+
+/**
+ * Aula pronta do catálogo: lousa + voz gravada do Orbe. No fim, o pacote
+ * pós-aula (flashcards e questões prontos) vai para as telas do aluno.
+ */
+export function RecordedLesson({
+  lesson,
+  onRaiseHand,
+  onEnd,
+}: {
+  lesson: CatalogLesson;
+  onRaiseHand: () => void;
+  onEnd: () => void;
+}) {
+  const voice = useMemo(() => new RecordedVoice(lesson.clips, new BrowserVoice()), [lesson.clips]);
+  const [pack, setPack] = useState<LessonPack | "loading" | null>(null);
+
+  const onFinished = useCallback(() => {
+    setPack("loading");
+    void claimLessonPack(lesson.slug)
+      .catch((): LessonPack => ({ ok: false }))
+      .then(setPack);
+  }, [lesson.slug]);
+
+  return (
+    <LiveLesson
+      script={lesson.script}
+      notice={null}
+      voice={voice}
+      label={messages.lesson.recorded}
+      onRaiseHand={onRaiseHand}
+      onEnd={onEnd}
+      onFinished={onFinished}
+      afterEnd={<PackPanel pack={pack} />}
+    />
+  );
+}
+
+function PackPanel({ pack }: { pack: LessonPack | "loading" | null }) {
+  if (!pack) return null;
+  if (pack === "loading") {
+    return (
+      <p role="status" className="text-[13px] text-muted">
+        {t.packPreparing}
+      </p>
+    );
+  }
+  if (!pack.ok) {
+    return (
+      <p role="alert" className="text-[13px] text-danger">
+        {t.packError}
+      </p>
+    );
+  }
+  if (!pack.deckId && !pack.setId) return null;
+  return (
+    <section
+      aria-label={t.packTitle}
+      role="status"
+      className="flex flex-col gap-3 rounded-field border border-border bg-panel-2 px-4 py-3.5"
+    >
+      <p className="text-sm font-semibold text-text">
+        {t.packTitle}:{" "}
+        {[pack.deckId && t.packCards(pack.cards), pack.setId && t.packQuestions(pack.questions)]
+          .filter(Boolean)
+          .join(" e ")}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {pack.deckId && (
+          <Link
+            href={`/flashcards?d=${pack.deckId}`}
+            className="inline-flex min-h-11 items-center gap-2 rounded-pill bg-text px-4 text-sm font-semibold text-bg"
+          >
+            <Layers className="size-4" aria-hidden="true" />
+            {t.packOpenCards}
+          </Link>
+        )}
+        {pack.setId && (
+          <Link
+            href={`/questoes?s=${pack.setId}`}
+            className="inline-flex min-h-11 items-center gap-2 rounded-pill border border-border-strong px-4 text-sm font-semibold text-text hover:border-text"
+          >
+            <ListChecks className="size-4" aria-hidden="true" />
+            {t.packOpenQuestions}
+          </Link>
+        )}
+      </div>
+    </section>
+  );
+}
