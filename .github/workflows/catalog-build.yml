@@ -1,0 +1,75 @@
+# Catálogo de aulas prontas: gera roteiros (Sonnet + mathjs), flashcards e
+# questões (Haiku), grava o áudio com a voz do Orbe (LiveKit Inference) e
+# publica no Supabase. Só faz o que falta: rodar de novo não regera nada.
+#
+# Roda quando a lista de temas (lib/catalog/topics.ts) ou o script mudam.
+# Segredos: ANTHROPIC_API_KEY, LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET,
+# SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (os mesmos do agente).
+name: Catálogo de aulas
+
+on:
+  push:
+    paths:
+      - lib/catalog/topics.ts
+      - scripts/catalog/**
+      - agent/src/record-audio.ts
+      - .github/workflows/catalog-build.yml
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Só estes temas (slugs separados por vírgula). Vazio = todos."
+        required: false
+
+concurrency:
+  group: catalog-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      LIVEKIT_URL: ${{ secrets.LIVEKIT_URL }}
+      LIVEKIT_API_KEY: ${{ secrets.LIVEKIT_API_KEY }}
+      LIVEKIT_API_SECRET: ${{ secrets.LIVEKIT_API_SECRET }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      # Piloto: só estes temas até a voz e a lousa serem aprovadas. Vazio = todos.
+      CATALOG_ONLY: ${{ inputs.only || 'equacao-2-grau,porcentagem' }}
+      CATALOG_OUT: ${{ github.workspace }}/catalog-out
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Agente (voz)
+        working-directory: agent
+        run: npm ci && npm run build
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+
+      - name: Gerar o que falta (roteiros, flashcards, questões)
+        env:
+          CATALOG_PHASE: content
+        run: npx vitest run --config vitest.catalog.config.mts
+
+      - name: Gravar o áudio com a voz do Orbe
+        working-directory: agent
+        run: |
+          if [ "$(cat "$CATALOG_OUT/pending.json")" = "[]" ]; then echo "nada para gravar"; exit 0; fi
+          node dist/record-audio.js "$CATALOG_OUT/pending.json" "$CATALOG_OUT/audio"
+
+      - name: Converter para mp3
+        run: |
+          shopt -s nullglob
+          for f in "$CATALOG_OUT"/audio/*/*.wav; do
+            ffmpeg -loglevel error -y -i "$f" -ac 1 -b:a 48k "${f%.wav}.mp3"
+          done
+          du -sh "$CATALOG_OUT/audio" 2>/dev/null || true
+
+      - name: Publicar
+        env:
+          CATALOG_PHASE: publish
+        run: npx vitest run --config vitest.catalog.config.mts
