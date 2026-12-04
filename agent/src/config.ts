@@ -41,6 +41,19 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AgentConfig {
 /** Nome que o "ingresso" da sala usa para chamar este agente (igual em lib/livekit/token.ts). */
 export const AGENT_NAME = "orbe";
 
+/**
+ * Privacidade (alunos menores): nada da aula vai para o LiveKit Cloud. Sem áudio,
+ * transcrição, traces nem logs da sessão, e com redação ligada (dados pessoais
+ * mascarados) caso algo escape.
+ */
+export const PRIVATE_RECORDING = {
+  audio: false,
+  traces: false,
+  logs: false,
+  transcript: false,
+  redaction: true,
+} as const;
+
 /** Dados que o app coloca no "ingresso" da sala (assinado pelo servidor). Sem dados pessoais. */
 export const callMetadataSchema = z.object({
   v: z.literal(1),

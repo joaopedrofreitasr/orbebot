@@ -6,6 +6,7 @@ import {
   defineAgent,
   inference,
   log,
+  telemetry,
   voice,
 } from "@livekit/agents";
 import * as anthropic from "@livekit/agents-plugin-anthropic";
@@ -17,12 +18,15 @@ import {
   mergeLessonPlan,
 } from "./board.js";
 import { callRequestExtras, callToolChoice, safeToolArgs } from "./claude-request.js";
-import { AGENT_NAME, loadConfig, parseCallMetadata } from "./config.js";
+import { AGENT_NAME, loadConfig, parseCallMetadata, PRIVATE_RECORDING } from "./config.js";
 import { callInstructions, greetingInstructions, TIME_UP_INSTRUCTIONS } from "./persona.js";
 import { isNoiseTranscript } from "./turns.js";
 import { createLessonTools, ScriptedLesson } from "./lesson.js";
 import { buildUsageRow, insertUsage } from "./usage.js";
 import { fallbackVoices, speechTotals, ttsOptionsFor } from "./voices.js";
+
+// Telemetria sem o conteúdo da conversa (falas, instruções, argumentos de ferramentas).
+telemetry.genAI.setCaptureContent(false);
 
 /** O Orbe: ignora "falas" que são só ruído (não responde "não entendi" a um som). */
 class OrbeAgent extends voice.Agent {
@@ -248,8 +252,8 @@ export default defineAgent({
     await session.start({
       agent,
       room: ctx.room,
-      // A conversa não é gravada (privacidade de menores).
-      record: false,
+      // A conversa não é gravada nem enviada ao LiveKit Cloud (privacidade de menores).
+      record: PRIVATE_RECORDING,
     });
 
     // O Orbe abre a aula, de um jeito diferente a cada vez. Um ruído não corta o

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loadConfig, parseCallMetadata } from "./config";
+import { loadConfig, parseCallMetadata, PRIVATE_RECORDING } from "./config";
 import { callInstructions, ORBE_PERSONA } from "./persona";
 import { buildUsageRow } from "./usage";
 import { callRequestExtras, callToolChoice, safeToolArgs } from "./claude-request";
@@ -20,6 +20,18 @@ describe("loadConfig", () => {
 
   it("recusa modelo fora do padrão", () => {
     expect(() => loadConfig({ AI_MODEL_CALL: "gpt-4" })).toThrow();
+  });
+});
+
+describe("privacidade da call", () => {
+  it("não envia áudio, transcrição, traces nem logs ao LiveKit Cloud e liga a redação", () => {
+    expect(PRIVATE_RECORDING).toEqual({
+      audio: false,
+      traces: false,
+      logs: false,
+      transcript: false,
+      redaction: true,
+    });
   });
 });
 
