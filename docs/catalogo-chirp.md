@@ -1,0 +1,415 @@
+# Catálogo na cota grátis da voz Chirp 3 HD (Google)
+
+Decisão do dono do produto (2026-12-05): a voz das aulas prontas passa a ser a **Google Chirp 3 HD** (pt-BR).
+O Google não cobra o primeiro **1 milhão de caracteres por mês** dessa voz.
+
+## A conta
+
+Medido no piloto: cerca de 860 caracteres por minuto de aula (5,8 min ≈ 5 mil caracteres).
+
+| Tamanho | Duração | Caracteres por aula (estimativa) |
+|---|---|---|
+| Curta | ~3 min | ~2.800 |
+| Média | ~5 min | ~4.800 |
+| Longa | ~8 min | ~7.500 |
+
+- As 300 aulas somam cerca de **1,36 milhão** de caracteres.
+- Para ficar no grátis com folga (~15% de margem e as frases de encerramento), o teto do mês é de **~850 mil**: cerca de **190 aulas**.
+- A cota volta no mês seguinte: as outras ~110 aulas (~520 mil caracteres) também saem de graça um mês depois.
+- Para a voz ser a mesma em todo o catálogo, as 82 aulas que já existem (62 antigas + 20 do piloto) são regravadas com a voz nova. Elas já estão contadas na lista.
+
+## Entram agora: 193 aulas (cerca de 844 mil caracteres)
+
+### Matemática básica (14)
+
+- Frações equivalentes e simplificação (curta)
+- Soma e subtração de frações (média)
+- Multiplicação e divisão de frações (média)
+- Números decimais e operações (média)
+- Dízimas periódicas e fração geratriz (média)
+- Critérios de divisibilidade (curta)
+- Números primos e decomposição em fatores primos (curta)
+- MMC e MDC (média)
+- Operações com números negativos (curta)
+- Expressões numéricas e ordem das operações (curta)
+- Leitura de enunciados e montagem de equações (média)
+- Equações simples pelo método da balança (curta)
+- Unidades de medida e conversões (média)
+- Unidades de área e de volume (média)
+
+### Números (15)
+
+- Conjuntos numéricos (média)
+- Diagramas de Venn e problemas (média)
+- Intervalos reais (curta)
+- Potenciação e suas propriedades (média)
+- Radiciação e simplificação de raízes (média)
+- Notação científica (curta)
+- Razão e proporção (média)
+- Grandezas diretamente e inversamente proporcionais (média)
+- Regra de três simples e composta (média)
+- Divisão proporcional (média)
+- Escalas (curta)
+- Porcentagem (média)
+- Aumentos e descontos sucessivos (média)
+- Variação percentual (média)
+- Valor absoluto (módulo de um número) (curta)
+
+### Álgebra (20)
+
+- Expressões algébricas (média)
+- Valor numérico (curta)
+- Monômios e polinômios: operações (média)
+- Produtos notáveis (média)
+- Fatoração (média)
+- Completar quadrado (média)
+- Simplificação de frações algébricas (média)
+- Equação do 1º grau (média)
+- Equações com frações (média)
+- Problemas com equação do 1º grau (média)
+- Problemas de idade, mistura e trabalho (média)
+- Inequação do 1º grau (média)
+- Inequação do 2º grau (média)
+- Sistemas de equações do 1º grau (média)
+- Problemas com sistemas (média)
+- Equação do 2º grau (média)
+- Equações incompletas do 2º grau (curta)
+- Discriminante e número de raízes (curta)
+- Soma e produto das raízes (média)
+- Problemas com equação do 2º grau (média)
+
+### Funções (29)
+
+- O que é uma função (média)
+- Domínio, contradomínio e imagem (média)
+- Leitura de gráfico de função (média)
+- Funções crescentes e decrescentes (curta)
+- Função composta (média)
+- Função inversa (média)
+- Funções em contexto (tarifas e planos) (média)
+- Função afim (média)
+- Coeficientes angular e linear (curta)
+- Zero e estudo do sinal da função afim (média)
+- Função linear e proporcionalidade (curta)
+- Problemas com função afim (média)
+- Função quadrática (média)
+- O papel de a, b e c no gráfico (curta)
+- Vértice da parábola (média)
+- Máximo e mínimo da função quadrática (média)
+- Estudo do sinal da função quadrática (média)
+- Forma fatorada e forma canônica (média)
+- Problemas de otimização (longa)
+- Função modular (média)
+- Função exponencial (média)
+- Equação exponencial (média)
+- Crescimento exponencial x crescimento linear (curta)
+- Aplicações da exponencial (populações, juros, meia-vida) (média)
+- Logaritmo (média)
+- Propriedades dos logaritmos (média)
+- Equação logarítmica (média)
+- Função logarítmica (média)
+- Aplicações de logaritmos (pH, terremotos, juros) (média)
+
+### Sequências (9)
+
+- Sequências e lei de formação (curta)
+- Padrões figurais (curta)
+- Progressão aritmética (PA) (média)
+- Termo geral da PA (média)
+- Soma dos termos da PA (média)
+- Progressão geométrica (PG) (média)
+- Termo geral da PG (média)
+- Soma da PG finita (média)
+- Soma da PG infinita (média)
+
+### Matemática financeira (9)
+
+- Juros simples (média)
+- Juros compostos (média)
+- Montante, capital e taxa (curta)
+- Juros simples x compostos (curta)
+- Descontos e acréscimos no comércio (curta)
+- Lucro e prejuízo (curta)
+- Parcelamento e financiamento (longa)
+- Inflação e poder de compra (média)
+- Juros do cartão de crédito e do cheque especial (média)
+
+### Geometria plana (21)
+
+- Ângulos e retas paralelas (média)
+- Triângulos: classificação e ângulos (média)
+- Desigualdade triangular (curta)
+- Congruência de triângulos (média)
+- Semelhança de triângulos (média)
+- Teorema de Tales (média)
+- Teorema de Pitágoras (média)
+- Relações métricas no triângulo retângulo (média)
+- Pitágoras em problemas do cotidiano (média)
+- Quadriláteros notáveis (média)
+- Soma dos ângulos internos e externos (curta)
+- Diagonais de um polígono (curta)
+- Polígonos regulares (média)
+- Círculo e circunferência (média)
+- Comprimento da circunferência (curta)
+- Perímetro (curta)
+- Áreas de figuras planas (média)
+- Área do triângulo (várias fórmulas) (média)
+- Área de quadriláteros (média)
+- Área do círculo e do setor circular (média)
+- Área de figuras compostas (média)
+
+### Trigonometria (11)
+
+- Trigonometria no triângulo retângulo (média)
+- Ângulos notáveis (média)
+- Problemas de altura e distância (média)
+- Lei dos senos e lei dos cossenos (longa)
+- Radianos e ciclo trigonométrico (média)
+- Seno, cosseno e tangente no ciclo (média)
+- Relação fundamental (média)
+- Funções seno e cosseno (média)
+- Período, amplitude e deslocamento (média)
+- Fenômenos periódicos (marés, ondas) (média)
+- Equações trigonométricas (longa)
+
+### Geometria espacial (12)
+
+- Poliedros e relação de Euler (média)
+- Planificação de sólidos (curta)
+- Volume e capacidade (litros) (curta)
+- Prismas (média)
+- Cubo e paralelepípedo (média)
+- Diagonal do cubo e do paralelepípedo (curta)
+- Pirâmides (média)
+- Cilindro (média)
+- Cone (média)
+- Esfera (média)
+- Área da superfície de sólidos (média)
+- Sólidos de revolução (média)
+
+### Matrizes e sistemas (5)
+
+- Matrizes e operações (média)
+- Multiplicação de matrizes (média)
+- Matrizes em contexto (tabelas e códigos) (média)
+- Determinantes (média)
+- Sistemas lineares (média)
+
+### Contagem e probabilidade (14)
+
+- Princípio fundamental da contagem (média)
+- Princípio aditivo e separação em casos (curta)
+- Fatorial e permutação (média)
+- Anagramas (curta)
+- Permutação com repetição (média)
+- Arranjo e combinação (média)
+- Combinação: comissões e grupos (média)
+- Contagem com restrições (longa)
+- Espaço amostral e eventos (curta)
+- Probabilidade (média)
+- Evento complementar e união de eventos (média)
+- Probabilidade condicional (média)
+- Eventos independentes (média)
+- Probabilidade com árvore (média)
+
+### Geometria analítica (8)
+
+- Plano cartesiano e pontos (curta)
+- Distância entre dois pontos (média)
+- Ponto médio e baricentro (curta)
+- Equação da reta (média)
+- Coeficiente angular (média)
+- Retas paralelas e perpendiculares (média)
+- Interseção de retas (curta)
+- Equação da circunferência (média)
+
+### Complexos e polinômios (6)
+
+- Números complexos: forma algébrica (média)
+- Operações com complexos (média)
+- Polinômios: grau e valor numérico (curta)
+- Operações com polinômios (média)
+- Teorema do resto (curta)
+- Equações polinomiais e raízes (média)
+
+### Estatística (11)
+
+- População, amostra e variáveis (curta)
+- Tabelas de frequência (média)
+- Leitura de gráficos e tabelas (média)
+- Histograma (média)
+- Gráfico de setores e porcentagens (curta)
+- Gráficos enganosos (curta)
+- Média, moda e mediana (média)
+- Média ponderada (curta)
+- Variância e desvio padrão (média)
+- Quartis e boxplot (média)
+- Amostragem e interpretação de pesquisas (média)
+
+### Lógica (3)
+
+- Proposições e conectivos (média)
+- Sequências lógicas (curta)
+- Problemas de raciocínio lógico (média)
+
+### ENEM e dia a dia (6)
+
+- Estratégias para questões de matemática do ENEM (média)
+- Estimativa e arredondamento (curta)
+- Grandezas compostas (velocidade, densidade, vazão) (média)
+- Contas do dia a dia (luz, água, celular) (média)
+- Leitura de infográficos (curta)
+- Tempo, horários e fusos (curta)
+
+## Ficam para o mês seguinte: 107 aulas (cerca de 519 mil caracteres)
+
+Aprofundamentos e temas que caem pouco no ENEM. O Orbe continua explicando esses temas na aula ao vivo e no chat.
+
+### Números (5)
+
+- Notação e operações com conjuntos (média)
+- Racionalização de denominadores (média)
+- Potência de expoente fracionário (média)
+- Ordem de grandeza (curta)
+- Sistema de numeração decimal e outras bases (média)
+
+### Álgebra (6)
+
+- Cubo da soma e da diferença (média)
+- Equações literais (curta)
+- Inequações produto e quociente (longa)
+- Equações biquadradas (média)
+- Equações irracionais (média)
+- Equações fracionárias (média)
+
+### Funções (10)
+
+- Funções pares e ímpares (curta)
+- Função injetora, sobrejetora e bijetora (média)
+- Funções definidas por partes (média)
+- Transformações de gráficos (translação e reflexão) (média)
+- Equações modulares (média)
+- Inequações modulares (média)
+- Inequação exponencial (média)
+- Mudança de base (curta)
+- Inequação logarítmica (média)
+- Função polinomial de grau 3 e seu gráfico (média)
+
+### Sequências (5)
+
+- Sequências por recorrência (curta)
+- Interpolação aritmética (curta)
+- PA de 2ª ordem (média)
+- Interpolação geométrica (curta)
+- Problemas com PA e PG juntas (longa)
+
+### Matemática financeira (4)
+
+- Taxas equivalentes (média)
+- Tempo nos juros compostos (com logaritmo) (média)
+- Valor presente e valor futuro (média)
+- Tabela Price e SAC (noções) (longa)
+
+### Geometria plana (12)
+
+- Ponto, reta e plano (curta)
+- Ângulos complementares e suplementares (curta)
+- Ângulos opostos pelo vértice e bissetriz (curta)
+- Pontos notáveis do triângulo (média)
+- Teorema da bissetriz interna (média)
+- Triângulo equilátero: altura e área (curta)
+- Hexágono regular (curta)
+- Ângulos na circunferência (média)
+- Arcos e cordas (média)
+- Polígonos inscritos e circunscritos (longa)
+- Potência de ponto (longa)
+- Semelhança e razão entre áreas (média)
+
+### Trigonometria (9)
+
+- Inclinação e rampas (curta)
+- Área do triângulo com seno (curta)
+- Redução ao 1º quadrante (média)
+- Secante, cossecante e cotangente (média)
+- Função tangente (média)
+- Inequações trigonométricas (longa)
+- Adição e subtração de arcos (média)
+- Arco duplo (média)
+- Identidades trigonométricas (média)
+
+### Geometria espacial (8)
+
+- Posições de retas e planos no espaço (média)
+- Poliedros de Platão (curta)
+- Princípio de Cavalieri (curta)
+- Tronco de pirâmide (longa)
+- Tronco de cone (longa)
+- Fuso e cunha esférica (média)
+- Semelhança de sólidos e razão de volumes (média)
+- Inscrição e circunscrição de sólidos (longa)
+
+### Matrizes e sistemas (9)
+
+- Tipos de matrizes (curta)
+- Matriz transposta e matriz inversa (média)
+- Regra de Sarrus (curta)
+- Propriedades dos determinantes (média)
+- Teorema de Laplace (longa)
+- Escalonamento (longa)
+- Classificação: SPD, SPI e SI (média)
+- Regra de Cramer (média)
+- Sistemas homogêneos (curta)
+
+### Contagem e probabilidade (8)
+
+- Permutação circular (média)
+- Combinação com repetição (média)
+- Triângulo de Pascal (média)
+- Binômio de Newton (longa)
+- Probabilidade geométrica (média)
+- Valor esperado (média)
+- Distribuição binomial (longa)
+- Erros comuns em probabilidade (curta)
+
+### Geometria analítica (14)
+
+- Condição de alinhamento de três pontos (média)
+- Área de triângulo por determinante (média)
+- Formas da equação da reta (média)
+- Distância de ponto a reta (média)
+- Ângulo entre retas (média)
+- Mediatriz e lugar geométrico (média)
+- Inequações e regiões do plano (média)
+- Equação geral da circunferência (média)
+- Posição de ponto e reta em relação à circunferência (média)
+- Posição relativa de duas circunferências (média)
+- Reta tangente à circunferência (longa)
+- Elipse (longa)
+- Hipérbole (longa)
+- Parábola como cônica (longa)
+
+### Complexos e polinômios (11)
+
+- Potências de i (curta)
+- Conjugado e divisão (média)
+- Plano de Argand-Gauss (curta)
+- Módulo e argumento (média)
+- Forma trigonométrica (longa)
+- Potência e raiz de complexos (Moivre) (longa)
+- Divisão de polinômios (método da chave) (média)
+- Dispositivo de Briot-Ruffini (média)
+- Pesquisa de raízes racionais (média)
+- Relações de Girard (média)
+- Raízes complexas e multiplicidade (média)
+
+### Estatística (3)
+
+- Média de dados agrupados (média)
+- Amplitude e desvio médio (curta)
+- Correlação e gráfico de dispersão (média)
+
+### Lógica (3)
+
+- Tabela-verdade (média)
+- Negação de proposições (média)
+- Princípio da casa dos pombos (média)
