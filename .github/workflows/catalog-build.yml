@@ -20,6 +20,12 @@ on:
       only:
         description: "Só estes temas (slugs separados por vírgula). Vazio = todos."
         required: false
+      max:
+        description: "Máximo de temas com trabalho nesta rodada (padrão 40)."
+        required: false
+      regen:
+        description: "true = regerar roteiro e voz dos temas de 'only' (aulas antigas no novo tamanho)."
+        required: false
 
 concurrency:
   group: catalog-build
@@ -38,6 +44,8 @@ jobs:
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       # Vazio = todos os temas de lib/catalog/topics.ts (voz aprovada em 2026-12-04).
       CATALOG_ONLY: ${{ inputs.only || '' }}
+      CATALOG_MAX: ${{ inputs.max || '40' }}
+      CATALOG_REGEN: ${{ inputs.regen || 'false' }}
       CATALOG_OUT: ${{ github.workspace }}/catalog-out
     steps:
       - uses: actions/checkout@v4

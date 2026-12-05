@@ -32,6 +32,11 @@ const ONLY = (process.env.CATALOG_ONLY ?? "")
   .split(",")
   .map((s) => s.trim())
   .filter(Boolean);
+// Regerar o roteiro (e a voz) dos temas de CATALOG_ONLY, mesmo já publicados
+// (ex.: aulas antigas de ~2 min no novo tamanho). Exige CATALOG_ONLY.
+const REGEN = process.env.CATALOG_REGEN === "true" && ONLY.length > 0;
+// No máximo N temas com trabalho por rodada (um job do GitHub tem limite de tempo).
+const MAX = Math.max(1, Number(process.env.CATALOG_MAX) || 40);
 const CONCURRENCY = 4;
 const BUCKET = "catalog-audio";
 
@@ -102,13 +107,30 @@ async function content(db: Admin) {
   };
 
   const pending: { slug: string; says: string[] }[] = [];
-  const list = topics();
+  // Só os temas com algo a fazer, até MAX por rodada; o resto fica para a próxima.
+  const needsWork = (topic: CatalogTopic) => {
+    const row = existing.get(topic.slug);
+    return (
+      REGEN ||
+      !row ||
+      !parseLessonScript(row.script).ok ||
+      !row.audio ||
+      !row.flashcards ||
+      !row.questions ||
+      (hasSummary && !row.summary)
+    );
+  };
+  const todo = topics().filter(needsWork);
+  const list = todo.slice(0, MAX);
+  if (todo.length > list.length) {
+    console.log(`catalogo: ${todo.length - list.length} temas ficam para a próxima rodada`);
+  }
   await pool(list, CONCURRENCY, async (topic) => {
     const row = existing.get(topic.slug);
     const position = CATALOG_TOPICS.indexOf(topic);
     const patch: Record<string, unknown> = {};
     let script: LessonScript | null = null;
-    const parsed = row ? parseLessonScript(row.script) : null;
+    const parsed = row && !REGEN ? parseLessonScript(row.script) : null;
     if (parsed?.ok) script = parsed.script;
 
     if (!script) {
