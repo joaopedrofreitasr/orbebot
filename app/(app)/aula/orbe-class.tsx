@@ -64,8 +64,11 @@ export function OrbeClass({
   lineClips,
   onLesson,
   onLibrary,
+  onJoin,
 }: {
   lineClips: Clip[];
+  /** O aluno entrou na aula (o menu do app sai de cena). */
+  onJoin?: () => void;
   onLesson: (lesson: CatalogLesson) => void;
   onLibrary?: () => void;
 }) {
@@ -92,6 +95,7 @@ export function OrbeClass({
   async function join() {
     setStage({ name: "joining" });
     setCaption(t.joining);
+    onJoin?.();
     // A "entrada" na aula: um instante de conexão, como numa chamada.
     await new Promise((r) => setTimeout(r, reducedMotion ? 300 : 1600));
     setStage({ name: "ask" });

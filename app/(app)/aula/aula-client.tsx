@@ -17,6 +17,7 @@ import { claimLessonPack, type LessonPack } from "@/lib/catalog/actions";
 import { pickClosing, withClosing } from "@/lib/catalog/closings";
 import { generateLessonPack } from "@/lib/catalog/generate-pack";
 import { OrbeClass } from "./orbe-class";
+import { useHideAppNav } from "@/components/ui/use-hide-app-nav";
 import { PackPanel, RecordedLesson } from "./recorded-lesson";
 
 const t = messages.lesson;
@@ -77,6 +78,12 @@ export function AulaClient({
   // o código continua em call-lesson.tsx para religar no futuro.
   const home: Phase = { name: "class" };
   const started = useRef(false);
+  // Dentro da Aula com o Orbe (depois de "Entrar na aula"), o menu do app some.
+  // Fica aqui, e não na tela, para não piscar ao passar do pedido para a aula.
+  const [joined, setJoined] = useState(false);
+  useHideAppNav(
+    (phase.name === "class" && joined) || (phase.name === "recorded" && !!phase.fromClass),
+  );
 
   // Aberta com ?tema=: já pede a aula (uma vez, mesmo no modo estrito do React).
   useEffect(() => {
@@ -94,8 +101,16 @@ export function AulaClient({
     return (
       <OrbeClass
         lineClips={lineClips}
+        onJoin={() => setJoined(true)}
         onLesson={(lesson) => setPhase({ name: "recorded", lesson, fromClass: true })}
-        onLibrary={catalog.length > 0 ? () => setPhase({ name: "library" }) : undefined}
+        onLibrary={
+          catalog.length > 0
+            ? () => {
+                setJoined(false);
+                setPhase({ name: "library" });
+              }
+            : undefined
+        }
       />
     );
   }
@@ -109,7 +124,10 @@ export function AulaClient({
       <RecordedLesson
         key={phase.lesson.slug}
         lesson={phase.lesson}
-        onEnd={() => setPhase(home)}
+        onEnd={() => {
+          setJoined(false);
+          setPhase(home);
+        }}
         autoStart={phase.fromClass ?? false}
         label={messages.orbeClass.title}
       />

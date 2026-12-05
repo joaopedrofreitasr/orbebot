@@ -29,6 +29,7 @@ import { Board } from "@/components/whiteboard/board";
 import { useReducedMotion } from "@/components/whiteboard/player-controls";
 import type { LessonPlan } from "@/lib/call/board-contract";
 import { useFullscreen } from "@/components/ui/use-fullscreen";
+import { useHideAppNav } from "@/components/ui/use-hide-app-nav";
 import { messages } from "@/lib/i18n/pt-BR";
 import { cn } from "@/lib/utils";
 import { LessonHeader } from "./live-lesson";
@@ -74,14 +75,8 @@ export function CallLesson({
   const boardRef = useRef<HTMLElement>(null);
   const fullscreen = useFullscreen(boardRef);
 
-  // Na call, o menu do app sai de cena (o layout lê este atributo) e volta ao sair.
-  useEffect(() => {
-    if (!live) return;
-    document.documentElement.dataset.call = "live";
-    return () => {
-      delete document.documentElement.dataset.call;
-    };
-  }, [live]);
+  // Na call, o menu do app sai de cena e volta ao sair.
+  useHideAppNav(live);
 
   const caption = live
     ? script.status.name === "preparing"
