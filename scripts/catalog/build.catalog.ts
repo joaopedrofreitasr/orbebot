@@ -30,6 +30,12 @@ import { generateQuestions } from "@/lib/ai/questions";
 import { LESSON_LENGTHS } from "@/lib/ai/lesson";
 import { CLOSING_LINES, CLOSING_SLUG, closingPath, closingsVersion } from "@/lib/catalog/closings";
 import {
+  ALL_ORBE_LINES,
+  LINES_SLUG,
+  orbeLinePath,
+  orbeLinesVersion,
+} from "@/lib/catalog/orbe-lines";
+import {
   charsOf,
   DEFAULT_GOOGLE_VOICE,
   DEFAULT_MONTHLY_CHARS,
@@ -168,7 +174,7 @@ async function content(db: Admin) {
     (data as Row[]).map((r) => r.audio),
     new Date(),
   );
-  let budget = VOICE_BUDGET - used - charsOf(CLOSING_LINES);
+  let budget = VOICE_BUDGET - used - charsOf(CLOSING_LINES) - charsOf(ALL_ORBE_LINES);
   const needing = topics().filter(needsWork);
   const todo = needing.filter((topic) => {
     const row = existing.get(topic.slug);
@@ -300,6 +306,14 @@ async function content(db: Admin) {
     pending.push({ slug: CLOSING_SLUG, says: [...CLOSING_LINES] });
     console.log(`catalogo[${CLOSING_SLUG}]: ${CLOSING_LINES.length} frases para gravar`);
   }
+  // Falas fixas da "Aula com o Orbe" (entrada, tema encontrado, sugestões): idem.
+  const { data: lineFiles } = await db.storage
+    .from(BUCKET)
+    .list(`${LINES_SLUG}/${orbeLinesVersion()}`, { limit: 100 });
+  if ((lineFiles?.length ?? 0) < ALL_ORBE_LINES.length) {
+    pending.push({ slug: LINES_SLUG, says: [...ALL_ORBE_LINES] });
+    console.log(`catalogo[${LINES_SLUG}]: ${ALL_ORBE_LINES.length} falas para gravar`);
+  }
 
   // Teto de voz do mês: grava primeiro o encerramento e os temas mais importantes.
   const order = new Map(topics().map((t, i) => [t.slug, i]));
@@ -392,14 +406,15 @@ async function publish(db: Admin) {
   const stamp = Date.now().toString(36);
 
   await pool(Object.entries(manifest), CONCURRENCY, async ([slug, rec]) => {
-    if (slug === CLOSING_SLUG) {
+    if (slug === CLOSING_SLUG || slug === LINES_SLUG) {
       // Caminho fixo por versão do texto (o navegador calcula o mesmo caminho).
+      const pathOf = slug === CLOSING_SLUG ? closingPath : orbeLinePath;
       let ok = 0;
       for (const [i, step] of rec.steps.entries()) {
         const local = join(OUT, "audio", slug, step.file.replace(/\.wav$/, ".mp3"));
         const { error } = await db.storage
           .from(BUCKET)
-          .upload(closingPath(i), readFileSync(local), { contentType: "audio/mpeg", upsert: true });
+          .upload(pathOf(i), readFileSync(local), { contentType: "audio/mpeg", upsert: true });
         if (error) console.log(`publicar[${slug}]: upload falhou (${error.name})`);
         else ok++;
       }

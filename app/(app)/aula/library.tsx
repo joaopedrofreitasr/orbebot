@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Keyboard, PhoneCall, Play, Search } from "lucide-react";
+import { ChevronDown, PhoneCall, Play, Search } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Mascot } from "@/components/ui/mascot";
@@ -12,16 +12,8 @@ import { LessonHeader } from "./live-lesson";
 
 const t = messages.library;
 
-/** Aulas prontas por trilha (filtro por ano) + atalho para o ao vivo. */
-export function Library({
-  catalog,
-  onLive,
-  onType,
-}: {
-  catalog: CatalogItem[];
-  onLive: () => void;
-  onType: () => void;
-}) {
+/** Aulas prontas por trilha (filtro por ano) + volta para a Aula com o Orbe. */
+export function Library({ catalog, onBack }: { catalog: CatalogItem[]; onBack: () => void }) {
   const [grade, setGrade] = useState<number | null>(null);
   const grades = useMemo(() => [...new Set(catalog.map((c) => c.grade))].sort(), [catalog]);
   const [query, setQuery] = useState("");
@@ -56,24 +48,14 @@ export function Library({
           </div>
           <div className="flex flex-col gap-2 sm:items-end">
             <p className="text-[13px] text-muted">{t.liveHint}</p>
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={onLive}
-                className="inline-flex min-h-11 items-center gap-2 rounded-pill bg-text px-5 text-sm font-semibold text-bg"
-              >
-                <PhoneCall className="size-4" aria-hidden="true" />
-                {t.live}
-              </button>
-              <button
-                type="button"
-                onClick={onType}
-                className="inline-flex min-h-11 items-center gap-2 rounded-pill border border-border px-4 text-sm text-text hover:border-border-strong"
-              >
-                <Keyboard className="size-4" aria-hidden="true" />
-                {t.typeTopic}
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={onBack}
+              className="inline-flex min-h-11 items-center gap-2 rounded-pill bg-text px-5 text-sm font-semibold text-bg"
+            >
+              <PhoneCall className="size-4" aria-hidden="true" />
+              {t.live}
+            </button>
           </div>
         </section>
 

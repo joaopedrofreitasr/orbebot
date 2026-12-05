@@ -16,13 +16,15 @@ import { Library } from "./library";
 import { claimLessonPack, type LessonPack } from "@/lib/catalog/actions";
 import { pickClosing, withClosing } from "@/lib/catalog/closings";
 import { generateLessonPack } from "@/lib/catalog/generate-pack";
+import { OrbeClass } from "./orbe-class";
 import { PackPanel, RecordedLesson } from "./recorded-lesson";
 
 const t = messages.lesson;
 
 type Phase =
+  | { name: "class" }
   | { name: "library" }
-  | { name: "recorded"; lesson: CatalogLesson }
+  | { name: "recorded"; lesson: CatalogLesson; fromClass?: boolean }
   | { name: "call" }
   | { name: "form" }
   | { name: "loading"; topic: string }
@@ -55,20 +57,25 @@ export function AulaClient({
   initialTopic,
   catalog,
   recorded,
+  lineClips,
 }: {
   initialTopic: string | null;
   catalog: CatalogItem[];
   recorded: CatalogLesson | null;
+  /** Falas fixas gravadas do Orbe (entrada, tema encontrado, sugestões). */
+  lineClips: { text: string; url: string }[];
 }) {
   const [phase, setPhase] = useState<Phase>(() =>
-    // Aula pronta pedida (?aula=) > tema digitado (?tema=) > aula ao vivo.
+    // Aula pronta pedida (?aula=) > tema digitado (?tema=) > Aula com o Orbe.
     recorded
       ? { name: "recorded", lesson: recorded }
       : initialTopic
         ? { name: "loading", topic: initialTopic }
-        : { name: "call" },
+        : { name: "class" },
   );
-  const home: Phase = { name: "call" };
+  // A aula ao vivo por voz (LiveKit) saiu da tela (decisão de 2026-12-05);
+  // o código continua em call-lesson.tsx para religar no futuro.
+  const home: Phase = { name: "class" };
   const started = useRef(false);
 
   // Aberta com ?tema=: já pede a aula (uma vez, mesmo no modo estrito do React).
@@ -83,22 +90,28 @@ export function AulaClient({
     void requestLesson(topic).then(setPhase);
   }
 
-  if (phase.name === "library") {
+  if (phase.name === "class") {
     return (
-      <Library
-        catalog={catalog}
-        onLive={() => setPhase({ name: "call" })}
-        onType={() => setPhase({ name: "form" })}
+      <OrbeClass
+        lineClips={lineClips}
+        onLesson={(lesson) => setPhase({ name: "recorded", lesson, fromClass: true })}
+        onLibrary={catalog.length > 0 ? () => setPhase({ name: "library" }) : undefined}
       />
     );
+  }
+
+  if (phase.name === "library") {
+    return <Library catalog={catalog} onBack={() => setPhase(home)} />;
   }
 
   if (phase.name === "recorded") {
     return (
       <RecordedLesson
+        key={phase.lesson.slug}
         lesson={phase.lesson}
-        onRaiseHand={() => setPhase({ name: "call" })}
         onEnd={() => setPhase(home)}
+        autoStart={phase.fromClass ?? false}
+        label={messages.orbeClass.title}
       />
     );
   }
@@ -126,9 +139,9 @@ export function AulaClient({
             {catalog.length > 0 && (
               <Pill onClick={() => setPhase({ name: "library" })}>{messages.library.back}</Pill>
             )}
-            <Pill onClick={() => setPhase({ name: "call" })}>
+            <Pill onClick={() => setPhase(home)}>
               <PhoneCall className="size-4" aria-hidden="true" />
-              {messages.call.preferCall}
+              {messages.orbeClass.title}
             </Pill>
           </div>
         )}

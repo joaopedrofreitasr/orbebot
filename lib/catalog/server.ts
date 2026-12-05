@@ -5,6 +5,7 @@ import { getSupabasePublicEnv } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 import { catalogAudioUrl } from "@/lib/voice/recorded-voice";
 import { CLOSING_LINES, closingPath } from "./closings";
+import { ALL_ORBE_LINES, orbeLinePath } from "./orbe-lines";
 import { topicSlugFor } from "@/lib/progress/compute";
 import { normalizeTitle } from "./topics";
 
@@ -34,7 +35,7 @@ export async function listCatalog(): Promise<CatalogItem[]> {
     .from("catalog_lessons")
     .select("slug, track, grade, title")
     .order("position", { ascending: true })
-    .limit(300);
+    .limit(500);
   const rows = listRows.safeParse(data ?? []);
   return rows.success ? rows.data : [];
 }
@@ -77,4 +78,10 @@ export function matchCatalogTitle(
   const exact = items.find((i) => normalizeTitle(i.title) === wanted);
   // Senão, o título do catálogo contido no pedido ("aula de equação do 2º grau").
   return exact?.slug ?? topicSlugFor(topic, items);
+}
+
+/** Falas fixas do Orbe gravadas (entrada, tema encontrado, sugestões). */
+export function orbeLineClips(): { text: string; url: string }[] {
+  const { url } = getSupabasePublicEnv();
+  return ALL_ORBE_LINES.map((text, i) => ({ text, url: catalogAudioUrl(url, orbeLinePath(i)) }));
 }

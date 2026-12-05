@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { summarySchema } from "@/lib/materials/schema";
 import { createClient } from "@/lib/supabase/server";
+import { getCatalogLesson, type CatalogLesson } from "./server";
 
 /**
  * Pacote pós-aula: copia os flashcards e as questões prontos da aula do
@@ -186,4 +187,14 @@ export async function claimLessonPack(slug: string): Promise<LessonPack> {
   }
 
   return { ok: true, deckId, cards, setId, questions: count, materialId };
+}
+
+/** Aula pronta pelo slug (Aula com o Orbe: o aluno escolheu uma sugestão). */
+export async function loadCatalogLesson(slug: string): Promise<CatalogLesson | null> {
+  const parsed = z
+    .string()
+    .regex(/^[a-z0-9-]{2,60}$/)
+    .safeParse(slug);
+  if (!parsed.success) return null;
+  return getCatalogLesson(parsed.data);
 }

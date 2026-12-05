@@ -2,14 +2,20 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { StudyTimer } from "@/components/progress/study-timer";
 import { RotateGate } from "@/components/ui/rotate-gate";
-import { getCatalogLesson, listCatalog, matchCatalogTitle } from "@/lib/catalog/server";
+import {
+  getCatalogLesson,
+  listCatalog,
+  matchCatalogTitle,
+  orbeLineClips,
+} from "@/lib/catalog/server";
 import { messages } from "@/lib/i18n/pt-BR";
 import { AulaClient } from "./aula-client";
 
 export const metadata: Metadata = { title: `${messages.lesson.live} · Orbe` };
 
 /**
- * Aula. Sem parâmetros: aulas prontas (catálogo) + ao vivo.
+ * Aula com o Orbe. Sem parâmetros: o aluno entra na aula e pede o tema (vira
+ * uma aula pronta do catálogo).
  * `?aula=<slug>` toca uma aula pronta; `?tema=` abre direto numa aula por texto
  * (usado pelo "Ver na lousa" do chat) — se o tema estiver no catálogo, a pronta.
  */
@@ -41,6 +47,7 @@ async function AulaWithTopic({
       initialTopic={topic.length >= 3 ? topic : null}
       catalog={catalog}
       recorded={recorded}
+      lineClips={orbeLineClips()}
     />
   );
 }

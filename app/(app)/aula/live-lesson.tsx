@@ -1,11 +1,21 @@
 "use client";
 
-import { AudioLines, Clock, Hand, MessageCircleQuestion, Send, Square } from "lucide-react";
+import {
+  AudioLines,
+  Clock,
+  Hand,
+  Maximize2,
+  MessageCircleQuestion,
+  Minimize2,
+  Send,
+  Square,
+} from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { z } from "zod";
 import { inputClass } from "@/components/forms/field";
 import { Mascot } from "@/components/ui/mascot";
 import { Pill } from "@/components/ui/pill";
+import { useFullscreen } from "@/components/ui/use-fullscreen";
 import { Board } from "@/components/whiteboard/board";
 import { StepProgress } from "@/components/whiteboard/lesson-player";
 import {
@@ -99,6 +109,7 @@ export function LiveLesson({
   onRaiseHand,
   onFinished,
   afterEnd,
+  autoStart = false,
 }: {
   script: LessonScript;
   notice: string | null;
@@ -113,8 +124,18 @@ export function LiveLesson({
   onFinished?: () => void;
   /** Conteúdo mostrado abaixo da lousa quando a aula acaba. */
   afterEnd?: ReactNode;
+  /** Começa a explicar sozinha (Aula com o Orbe: o aluno já pediu o tema). */
+  autoStart?: boolean;
 }) {
   const c = useLessonControls(script, voice);
+  const boardRef = useRef<HTMLElement>(null);
+  const fullscreen = useFullscreen(boardRef);
+  const autoStarted = useRef(false);
+  useEffect(() => {
+    if (!autoStart || autoStarted.current) return;
+    autoStarted.current = true;
+    if (!c.player.state.playing) c.player.toggle();
+  }, [autoStart, c.player]);
   const finishedRef = useRef(false);
   useEffect(() => {
     if (c.ended && !finishedRef.current) {
@@ -230,16 +251,39 @@ export function LiveLesson({
 
         {/* Lousa */}
         <section
+          ref={boardRef}
           aria-label={script.title}
-          className="order-1 flex min-w-0 flex-col gap-3 rounded-card-lg border border-border bg-panel p-4 sm:p-6 lg:order-2 land:order-2 land:gap-2 land:p-3"
+          className="order-1 flex min-w-0 flex-col gap-3 rounded-card-lg border border-border bg-panel p-4 sm:p-6 lg:order-2 land:order-2 land:gap-2 land:p-3 [&:fullscreen]:justify-center [&:fullscreen]:rounded-none [&:fullscreen]:border-0 [&:fullscreen]:p-8"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="rounded-pill border border-border px-3.5 py-1.5 text-[13px] text-text-soft">
               {script.title}
             </span>
-            <span className="text-[13px] text-muted tabular-nums" aria-live="polite">
-              {messages.whiteboard.counter(c.shownStep, c.n)}
-            </span>
+            <div className="flex items-center gap-3">
+              <span className="text-[13px] text-muted tabular-nums" aria-live="polite">
+                {messages.whiteboard.counter(c.shownStep, c.n)}
+              </span>
+              {fullscreen.supported && (
+                <button
+                  type="button"
+                  onClick={fullscreen.toggle}
+                  aria-pressed={fullscreen.active}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-pill border border-border bg-panel px-4 text-sm text-text transition-[border-color] hover:border-border-strong land:min-h-9"
+                >
+                  {fullscreen.active ? (
+                    <Minimize2 className="size-4" aria-hidden="true" />
+                  ) : (
+                    <Maximize2 className="size-4" aria-hidden="true" />
+                  )}
+                  <span className="hidden sm:inline land:sr-only">
+                    {fullscreen.active ? messages.call.exitFullscreen : messages.call.fullscreen}
+                  </span>
+                  <span className="sr-only sm:hidden">
+                    {fullscreen.active ? messages.call.exitFullscreen : messages.call.fullscreen}
+                  </span>
+                </button>
+              )}
+            </div>
           </div>
 
           <h1 className="font-hand text-[34px] leading-none font-bold text-text sm:text-[44px] land:sr-only">

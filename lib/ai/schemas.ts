@@ -51,6 +51,9 @@ export const askInputSchema = z.strictObject({
   question: text(1, 300),
 });
 
+/** Aula com o Orbe: o pedido do aluno para achar a aula pronta. */
+export const matchInputSchema = z.strictObject({ request: text(2, 200) });
+
 export type LessonInput = z.infer<typeof lessonInputSchema>;
 export type ChatInput = z.infer<typeof chatInputSchema>;
 export type AskInput = z.infer<typeof askInputSchema>;

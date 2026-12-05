@@ -18,7 +18,7 @@ import {
   Send,
   X,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useCallBoard } from "@/components/call/use-call-board";
 import { useCallScript } from "@/components/call/use-call-script";
 import { type AgentState, useOrbeCall } from "@/components/call/use-orbe-call";
@@ -28,6 +28,7 @@ import { Pill } from "@/components/ui/pill";
 import { Board } from "@/components/whiteboard/board";
 import { useReducedMotion } from "@/components/whiteboard/player-controls";
 import type { LessonPlan } from "@/lib/call/board-contract";
+import { useFullscreen } from "@/components/ui/use-fullscreen";
 import { messages } from "@/lib/i18n/pt-BR";
 import { cn } from "@/lib/utils";
 import { LessonHeader } from "./live-lesson";
@@ -267,30 +268,6 @@ export function CallLesson({
 function LiveHeader() {
   const elapsed = useElapsedSeconds();
   return <LessonHeader elapsed={elapsed} />;
-}
-
-/** Tela cheia de um elemento (a lousa). Esc sai, como sempre no navegador. */
-function subscribeFullscreen(onChange: () => void) {
-  document.addEventListener("fullscreenchange", onChange);
-  return () => document.removeEventListener("fullscreenchange", onChange);
-}
-
-function useFullscreen(ref: React.RefObject<HTMLElement | null>) {
-  const supported = useSyncExternalStore(
-    subscribeFullscreen,
-    () => document.fullscreenEnabled,
-    () => false,
-  );
-  const active = useSyncExternalStore(
-    subscribeFullscreen,
-    () => document.fullscreenElement !== null && document.fullscreenElement === ref.current,
-    () => false,
-  );
-  const toggle = () => {
-    if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
-    else void ref.current?.requestFullscreen().catch(() => undefined);
-  };
-  return { active, supported, toggle };
 }
 
 /** Microfone, "repetir" e conversa por texto. */

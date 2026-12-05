@@ -154,3 +154,22 @@ Cada exercício:
    "solutions": [todas as soluções da equação] ou [],
    "answer": "conta em LaTeX que dá a resposta numérica, ou \"\"",
    "answer_values": [os números da resposta final] ou [] }}`;
+
+/**
+ * Aula com o Orbe: escolher, entre as aulas prontas, a que atende o pedido.
+ * A lista vai no system prompt (fixa), para o prompt caching reaproveitar.
+ */
+export function catalogMatchSystem(list: string): string {
+  return `${ORBE_PERSONA}
+
+# Sua tarefa: escolher a aula pronta que o aluno pediu
+O aluno disse qual tema quer estudar. Escolha na lista abaixo (formato "slug | título") a aula que ensina exatamente isso.
+- "match": existe uma aula que ensina o que ele pediu (mesmo com outras palavras, apelido ou erro de digitação; ex.: "Bhaskara" é "Equação do 2º grau"). Devolva o slug dela em "slug".
+- "suggest": não há aula exata, mas há aulas parecidas. "slug" é null e "suggestions" traz até 3 slugs, da mais próxima para a menos.
+- "off_topic": o pedido não é sobre matemática ou estudo. "slug" é null e "suggestions" é [].
+- Use só slugs da lista, copiados exatamente. Na dúvida entre "match" e "suggest", prefira "suggest".
+- Responda só o JSON.
+
+# Aulas prontas
+${list}`;
+}

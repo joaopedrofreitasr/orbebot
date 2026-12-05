@@ -21,10 +21,16 @@ export function RecordedLesson({
   lesson,
   onRaiseHand,
   onEnd,
+  autoStart = false,
+  label = messages.lesson.recorded,
 }: {
   lesson: CatalogLesson;
-  onRaiseHand: () => void;
+  /** "Levantar a mão" (aula ao vivo). Sem ele, o botão não aparece. */
+  onRaiseHand?: () => void;
   onEnd: () => void;
+  /** Começa a explicar sozinha (Aula com o Orbe). */
+  autoStart?: boolean;
+  label?: string;
 }) {
   // O "Sua vez" anuncia o material preparado (frase sorteada, gravada com a voz do Orbe).
   const [script] = useState(() => withClosing(lesson.script, pickClosing()));
@@ -46,7 +52,8 @@ export function RecordedLesson({
       script={script}
       notice={null}
       voice={voice}
-      label={messages.lesson.recorded}
+      label={label}
+      autoStart={autoStart}
       onRaiseHand={onRaiseHand}
       onEnd={onEnd}
       onFinished={onFinished}
