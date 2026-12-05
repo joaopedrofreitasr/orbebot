@@ -187,6 +187,9 @@ async function content(db: Admin) {
   const list = todo.slice(0, MAX);
   if (todo.length > list.length) {
     console.log(`catalogo: ${todo.length - list.length} temas ficam para a próxima rodada`);
+    // O workflow dispara a próxima rodada sozinho (se esta publicar alguma aula).
+    mkdirSync(OUT, { recursive: true });
+    writeFileSync(join(OUT, "more"), "");
   }
   await pool(list, CONCURRENCY, async (topic) => {
     const row = existing.get(topic.slug);
@@ -429,6 +432,7 @@ async function publish(db: Admin) {
       if (error) console.log(`publicar[${slug}]: falha ao gravar (${error.code})`);
     }
     console.log(`publicar[${slug}]: ${steps.length} falas`);
+    writeFileSync(join(OUT, "progress"), "");
   });
 
   const { count } = await db

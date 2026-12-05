@@ -13,9 +13,10 @@ import { z } from "zod";
 export const GOOGLE_TTS_ENDPOINT = "https://texttospeech.googleapis.com/v1";
 /**
  * Voz do Orbe nas aulas prontas, escolhida pelo dono do produto nas amostras
- * (fase "samples"). Vazia: o catálogo gera os roteiros, mas não grava a voz.
+ * (2026-12-05): Charon, a mesma voz da aula ao vivo. Vazia: o catálogo não
+ * gera nem grava nada.
  */
-export const DEFAULT_GOOGLE_VOICE: string = "";
+export const DEFAULT_GOOGLE_VOICE: string = "pt-BR-Chirp3-HD-Charon";
 /** Teto de caracteres por mês: 1 milhão grátis menos ~15% de folga. */
 export const DEFAULT_MONTHLY_CHARS = 850_000;
 const SAMPLE_RATE = 24_000;

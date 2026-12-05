@@ -29,6 +29,11 @@ on:
         description: "true = regerar roteiro e voz dos temas de 'only' (aulas antigas no novo tamanho)."
         required: false
 
+# actions: write para disparar a próxima rodada (só workflow_dispatch dispara com o GITHUB_TOKEN).
+permissions:
+  contents: read
+  actions: write
+
 concurrency:
   group: catalog-build
   cancel-in-progress: false
@@ -78,3 +83,17 @@ jobs:
         env:
           CATALOG_PHASE: publish
         run: npx vitest run --config vitest.catalog.config.mts
+
+      - name: Próxima rodada
+        # Só em rodadas completas (sem "only"), se ainda falta tema e esta rodada publicou algo.
+        if: inputs.only == '' || inputs.only == null
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -f "$CATALOG_OUT/more" ] && [ -f "$CATALOG_OUT/progress" ]; then
+            gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/catalog-build.yml/dispatches" \
+              -f ref="$GITHUB_REF_NAME" -f "inputs[max]=${CATALOG_MAX}"
+            echo "próxima rodada disparada"
+          else
+            echo "sem próxima rodada"
+          fi
