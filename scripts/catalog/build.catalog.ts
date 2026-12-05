@@ -259,7 +259,9 @@ async function content(db: Admin) {
         { call: callClaude, record: (m, u) => record(m, u, "material") },
       );
       if (r.ok && r.status === "ok") patch.summary = r.material.content;
-      console.log(`catalogo[${topic.slug}]: resumo ${r.ok && r.status === "ok" ? "ok" : "falhou"}`);
+      console.log(
+        `catalogo[${topic.slug}]: resumo ${r.ok && r.status === "ok" ? "ok" : `falhou (${r.ok ? r.status : r.code})`}`,
+      );
     }
 
     const base = {
