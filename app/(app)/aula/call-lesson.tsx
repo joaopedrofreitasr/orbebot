@@ -96,12 +96,14 @@ export function CallLesson({
 
   return (
     // No computador a aula cabe na tela (como no design); no celular, rola.
-    <div className="flex flex-col gap-[18px] lg:h-[calc(100dvh-3.5rem)] lg:min-h-[640px]">
+    <div className="flex flex-col gap-[18px] lg:h-[calc(100dvh-3.5rem)] lg:min-h-[640px] land:h-[calc(100dvh-1rem)] land:gap-2">
       {live ? (
         <LiveHeader />
       ) : (
-        <header className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-[28px] font-semibold tracking-[-0.01em]">{t.lobbyTitle}</h1>
+        <header className="flex flex-wrap items-center justify-between gap-3 land:flex-nowrap land:gap-2">
+          <h1 className="text-[28px] font-semibold tracking-[-0.01em] land:text-lg">
+            {t.lobbyTitle}
+          </h1>
           <div className="flex flex-wrap gap-2">
             {onLibrary && (
               <Pill onClick={onLibrary}>
@@ -117,7 +119,7 @@ export function CallLesson({
         </header>
       )}
 
-      <div className="flex flex-1 flex-col gap-[18px] lg:min-h-0 lg:flex-row lg:items-stretch">
+      <div className="flex flex-1 flex-col gap-[18px] lg:min-h-0 lg:flex-row lg:items-stretch land:min-h-0 land:flex-row land:items-stretch land:gap-2">
         {live && <h1 className="sr-only">{t.lobbyTitle}</h1>}
 
         {/* Lousa: o centro da aula */}
@@ -125,7 +127,7 @@ export function CallLesson({
           ref={boardRef}
           aria-label={messages.whiteboard.boardLabel}
           className={cn(
-            "flex min-w-0 flex-1 flex-col gap-[18px] rounded-card-lg border bg-board px-4 py-4 transition-[border-color,box-shadow] duration-500 sm:px-7 sm:py-6 lg:order-2 [&:fullscreen]:rounded-none [&:fullscreen]:border-0 [&:fullscreen]:p-8",
+            "flex min-w-0 flex-1 flex-col gap-[18px] rounded-card-lg border bg-board px-4 py-4 transition-[border-color,box-shadow] duration-500 sm:px-7 sm:py-6 lg:order-2 land:order-2 land:gap-2 land:px-3 land:py-2 [&:fullscreen]:rounded-none [&:fullscreen]:border-0 [&:fullscreen]:p-8",
             live ? "border-border-strong shadow-[0_0_0_6px_#ffffff0a]" : "border-border",
           )}
         >
@@ -159,13 +161,13 @@ export function CallLesson({
             rate={1}
             fading={board.fading}
             reducedMotion={reducedMotion}
-            className="min-h-[360px] flex-1 rounded-none border-0 bg-transparent shadow-none lg:min-h-0"
+            className="min-h-[360px] flex-1 rounded-none border-0 bg-transparent shadow-none lg:min-h-0 land:min-h-0"
           />
           {/* Legenda: a última fala do Orbe (ou o que fazer para começar) */}
           <p
             aria-live="polite"
             role={status.name === "error" ? "alert" : undefined}
-            className="flex items-start gap-3 rounded-[14px] border border-border bg-panel px-4 py-2.5 text-sm leading-snug text-text-soft"
+            className="flex items-start gap-3 rounded-[14px] border border-border bg-panel px-4 py-2.5 text-sm leading-snug text-text-soft land:px-3 land:py-1.5 land:text-xs"
           >
             <i
               className={cn(
@@ -182,34 +184,35 @@ export function CallLesson({
           <PackPanel pack={script.pack} />
         </section>
 
-        <aside className="flex flex-col gap-[18px] lg:order-1 lg:min-h-0 lg:w-[300px] lg:shrink-0">
+        <aside className="flex flex-col gap-[18px] lg:order-1 lg:min-h-0 lg:w-[300px] lg:shrink-0 land:order-1 land:min-h-0 land:w-[176px] land:shrink-0 land:gap-2">
           {/* Orbe */}
           <section
             aria-label={messages.lesson.orbeName}
-            className="relative flex h-[220px] items-start justify-center overflow-hidden rounded-card-lg border border-border bg-gradient-to-b from-panel-2 to-panel pt-3.5 lg:h-[min(340px,40dvh)] lg:shrink-0"
+            className="relative flex h-[220px] items-start justify-center overflow-hidden rounded-card-lg border border-border bg-gradient-to-b from-panel-2 to-panel pt-3.5 lg:h-[min(340px,40dvh)] lg:shrink-0 land:h-[136px] land:shrink-0 land:pt-1.5"
           >
             <Mascot
               size={160}
               alt=""
               priority
               className={cn(
+                "land:size-[84px]!",
                 speaking && !reducedMotion && "animate-pulse",
                 status.name === "connecting" && "motion-safe:animate-pulse",
               )}
             />
-            <div className="absolute inset-x-[18px] bottom-3.5 flex items-end justify-between gap-2">
+            <div className="absolute inset-x-[18px] bottom-3.5 flex items-end justify-between gap-2 land:inset-x-2.5 land:bottom-2">
               <div>
-                <p className="text-2xl leading-tight font-semibold text-text">
+                <p className="text-2xl leading-tight font-semibold text-text land:text-base">
                   {messages.lesson.orbeName}
                 </p>
-                <p className="text-[13px] text-muted">{messages.lesson.orbeRole}</p>
+                <p className="text-[13px] text-muted land:hidden">{messages.lesson.orbeRole}</p>
               </div>
               {live && <StatePill state={call.agentState} />}
             </div>
           </section>
 
           {/* Plano da aula (aparece quando o Orbe começa a explicar) */}
-          <section className="flex flex-col gap-1.5 rounded-card-lg border border-border bg-panel px-[18px] pt-[18px] pb-3.5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+          <section className="flex flex-col gap-1.5 rounded-card-lg border border-border bg-panel px-[18px] pt-[18px] pb-3.5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto land:min-h-0 land:flex-1 land:overflow-y-auto land:px-2.5 land:pt-2.5 land:pb-2">
             <h2 className="flex items-center gap-3 px-1 pb-2 text-[15px] font-semibold text-text">
               <Menu className="size-5" aria-hidden="true" />
               {messages.lesson.plan}
@@ -221,7 +224,7 @@ export function CallLesson({
 
       {/* Barra de baixo: botão verde para entrar; na call, os controles. */}
       {live ? (
-        <div className="sticky bottom-3 z-10 flex justify-center motion-safe:animate-[fade-up_400ms_ease-out] lg:static">
+        <div className="sticky bottom-3 z-10 flex justify-center motion-safe:animate-[fade-up_400ms_ease-out] lg:static land:static">
           <div className="relative">
             {chatOpen && <ChatPanel call={call} onClose={() => setChatOpen(false)} />}
             <CallControls
@@ -232,14 +235,14 @@ export function CallLesson({
           </div>
         </div>
       ) : (
-        <div className="sticky bottom-20 z-10 flex flex-wrap items-center justify-end gap-x-4 gap-y-2 md:bottom-3 lg:static">
-          <p className="hidden text-[13px] text-muted sm:block">{t.micNote}</p>
+        <div className="sticky bottom-20 z-10 flex flex-wrap items-center justify-end gap-x-4 gap-y-2 md:bottom-3 lg:static land:static">
+          <p className="hidden text-[13px] text-muted sm:block land:hidden">{t.micNote}</p>
           {(status.name !== "error" || status.canRetry) && (
             <button
               type="button"
               onClick={() => void call.start()}
               disabled={status.name === "connecting"}
-              className="inline-flex min-h-14 items-center gap-2.5 rounded-pill bg-success px-7 text-base font-semibold text-[#0a0a0a] shadow-lg transition-[filter] hover:brightness-110 disabled:opacity-70"
+              className="inline-flex min-h-14 items-center gap-2.5 rounded-pill bg-success px-7 text-base font-semibold text-[#0a0a0a] shadow-lg transition-[filter] hover:brightness-110 disabled:opacity-70 land:min-h-11 land:px-5 land:text-sm"
             >
               {status.name === "error" ? (
                 <RotateCcw className="size-5" aria-hidden="true" />
@@ -304,7 +307,7 @@ function CallControls({
     <div
       role="toolbar"
       aria-label={t.controls}
-      className="flex items-center gap-3 rounded-pill border border-border bg-panel px-4 py-2.5 sm:gap-3.5"
+      className="flex items-center gap-3 rounded-pill border border-border bg-panel px-4 py-2.5 sm:gap-3.5 land:py-1.5"
     >
       <button
         type="button"

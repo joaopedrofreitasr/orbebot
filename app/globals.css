@@ -1,6 +1,10 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
+/* Celular deitado (aula com enquadramento de computador) e celular em pé. */
+@custom-variant land (@media (orientation: landscape) and (max-height: 500px));
+@custom-variant phone-portrait (@media (orientation: portrait) and (max-width: 767px));
+
 /*
  * Tokens do Orbe (docs/DESIGN.md). Tema único escuro, estilo lousa de giz.
  * Os nomes de cor seguem o DESIGN.md: bg-bg, bg-panel, text-text, text-muted, border-border...
@@ -135,5 +139,20 @@
   to {
     opacity: 1;
     transform: none;
+  }
+}
+
+/* Aviso "Vire o celular": o aparelho deita e volta. */
+@keyframes rotate-phone {
+  0%,
+  20% {
+    transform: rotate(0deg);
+  }
+  50%,
+  70% {
+    transform: rotate(-90deg);
+  }
+  100% {
+    transform: rotate(0deg);
   }
 }

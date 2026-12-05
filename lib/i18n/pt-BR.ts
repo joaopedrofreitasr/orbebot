@@ -239,6 +239,11 @@ export const messages = {
     },
     degraded: "Você passou do limite de hoje: o Orbe vai usar um modelo mais simples até amanhã.",
   },
+  rotate: {
+    title: "Vire o celular",
+    body: "A aula fica na horizontal, com a lousa grande, como no computador.",
+    back: "Voltar ao início",
+  },
   lesson: {
     live: "Aula ao vivo",
     subject: "Matemática",

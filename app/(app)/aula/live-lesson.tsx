@@ -191,24 +191,27 @@ export function LiveLesson({
     );
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-5 land:gap-2">
       <LessonHeader elapsed={elapsed} onEnd={end} label={label} />
 
-      <div className="grid flex-1 gap-5 lg:grid-cols-[300px_minmax(0,1fr)]">
+      <div className="grid flex-1 gap-5 lg:grid-cols-[300px_minmax(0,1fr)] land:grid-cols-[168px_minmax(0,1fr)] land:gap-2">
         {/* Orbe e plano da aula */}
-        <aside className="order-2 flex flex-col gap-5 lg:order-1">
-          <section className="relative hidden overflow-hidden rounded-card border border-border bg-panel lg:block">
-            <div className="grid aspect-[4/3] place-items-center">
+        <aside className="order-2 flex flex-col gap-5 lg:order-1 land:order-1 land:h-0 land:min-h-full land:gap-2">
+          <section className="relative hidden overflow-hidden rounded-card border border-border bg-panel lg:block land:block land:shrink-0">
+            <div className="grid aspect-[4/3] place-items-center land:aspect-auto land:pt-2">
               <Mascot
                 size={190}
                 alt=""
-                className={cn(state.speaking && !c.reducedMotion && "animate-pulse")}
+                className={cn(
+                  "land:size-[80px]!",
+                  state.speaking && !c.reducedMotion && "animate-pulse",
+                )}
               />
             </div>
-            <div className="flex items-end justify-between gap-2 px-5 pb-4">
+            <div className="flex items-end justify-between gap-2 px-5 pb-4 land:px-2.5 land:pb-2">
               <div>
-                <p className="text-xl font-semibold text-text">{t.orbeName}</p>
-                <p className="text-[13px] text-muted">{t.orbeRole}</p>
+                <p className="text-xl font-semibold text-text land:text-base">{t.orbeName}</p>
+                <p className="text-[13px] text-muted land:hidden">{t.orbeRole}</p>
               </div>
               <span className="inline-flex items-center gap-1.5 rounded-pill border border-border bg-panel-2 px-2.5 py-1 text-xs text-text">
                 <i className="size-2 rounded-full bg-success" aria-hidden="true" />
@@ -218,7 +221,7 @@ export function LiveLesson({
           </section>
 
           {script.plan.length > 0 && (
-            <section className="rounded-card border border-border bg-panel px-4 py-4">
+            <section className="rounded-card border border-border bg-panel px-4 py-4 land:min-h-0 land:flex-1 land:overflow-y-auto land:px-2 land:py-2.5">
               <h2 className="mb-2 px-2.5 text-sm font-semibold text-text">{t.plan}</h2>
               <PlanList c={c} />
             </section>
@@ -228,7 +231,7 @@ export function LiveLesson({
         {/* Lousa */}
         <section
           aria-label={script.title}
-          className="order-1 flex min-w-0 flex-col gap-3 rounded-card-lg border border-border bg-panel p-4 sm:p-6 lg:order-2"
+          className="order-1 flex min-w-0 flex-col gap-3 rounded-card-lg border border-border bg-panel p-4 sm:p-6 lg:order-2 land:order-2 land:gap-2 land:p-3"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="rounded-pill border border-border px-3.5 py-1.5 text-[13px] text-text-soft">
@@ -239,7 +242,7 @@ export function LiveLesson({
             </span>
           </div>
 
-          <h1 className="font-hand text-[34px] leading-none font-bold text-text sm:text-[44px]">
+          <h1 className="font-hand text-[34px] leading-none font-bold text-text sm:text-[44px] land:sr-only">
             {script.title}
           </h1>
 
@@ -249,13 +252,13 @@ export function LiveLesson({
             fading={state.fading}
             instant={!state.playing}
             reducedMotion={c.reducedMotion}
-            className="h-[clamp(320px,52vh,560px)]"
+            className="h-[clamp(320px,52vh,560px)] land:h-[max(180px,calc(100dvh-11.5rem))]"
           />
           <StepProgress c={c} />
 
           <p
             aria-live="polite"
-            className="flex items-start gap-2.5 rounded-field border border-border bg-panel-2 px-4 py-2.5 text-[14px] leading-snug text-text-soft"
+            className="flex items-start gap-2.5 rounded-field border border-border bg-panel-2 px-4 py-2.5 text-[14px] leading-snug text-text-soft land:px-3 land:py-1.5 land:text-xs"
           >
             <i className="mt-1.5 size-2 shrink-0 rounded-full bg-success" aria-hidden="true" />
             <span>{caption}</span>

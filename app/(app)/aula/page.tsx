@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { StudyTimer } from "@/components/progress/study-timer";
+import { RotateGate } from "@/components/ui/rotate-gate";
 import { getCatalogLesson, listCatalog, matchCatalogTitle } from "@/lib/catalog/server";
 import { messages } from "@/lib/i18n/pt-BR";
 import { AulaClient } from "./aula-client";
@@ -14,12 +15,12 @@ export const metadata: Metadata = { title: `${messages.lesson.live} · Orbe` };
  */
 export default function AulaPage({ searchParams }: PageProps<"/aula">) {
   return (
-    <>
+    <RotateGate>
       <StudyTimer kind="lesson" />
       <Suspense fallback={<div className="min-h-dvh" aria-busy="true" />}>
         <AulaWithTopic searchParams={searchParams} />
       </Suspense>
-    </>
+    </RotateGate>
   );
 }
 

@@ -37,7 +37,7 @@ async function AuthedShell({ children }: { children: React.ReactNode }) {
       </a>
 
       {/* Na aula ao vivo (data-call="live" no <html>) o menu desliza para fora e a lousa cresce. */}
-      <div className="sticky top-0 hidden h-dvh w-[248px] shrink-0 overflow-hidden transition-[width,opacity,visibility] duration-500 ease-out in-data-[call=live]:invisible in-data-[call=live]:w-0 in-data-[call=live]:opacity-0 motion-reduce:transition-none md:block">
+      <div className="sticky top-0 hidden h-dvh w-[248px] shrink-0 overflow-hidden transition-[width,opacity,visibility] duration-500 ease-out in-data-[call=live]:invisible in-data-[call=live]:w-0 in-data-[call=live]:opacity-0 motion-reduce:transition-none md:block land:in-data-[page=aula]:hidden">
         <SideNav
           flashcardsDue={flashcardsDue}
           student={navStudent}
@@ -48,14 +48,14 @@ async function AuthedShell({ children }: { children: React.ReactNode }) {
       <main
         id="conteudo"
         tabIndex={-1}
-        className="min-w-0 flex-1 px-5 pt-6 pb-24 outline-none md:px-8 md:py-7"
+        className="min-w-0 flex-1 px-5 pt-6 pb-24 outline-none md:px-8 md:py-7 land:in-data-[page=aula]:px-3 land:in-data-[page=aula]:py-2"
       >
         {children}
       </main>
 
       <BottomNav
         flashcardsDue={flashcardsDue}
-        className="fixed inset-x-0 bottom-0 z-40 transition-transform duration-500 ease-out in-data-[call=live]:invisible in-data-[call=live]:translate-y-full motion-reduce:transition-none md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 transition-transform duration-500 ease-out in-data-[call=live]:invisible in-data-[call=live]:translate-y-full motion-reduce:transition-none md:hidden land:in-data-[page=aula]:hidden"
       />
     </div>
   );
