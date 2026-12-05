@@ -1,0 +1,158 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/* Celular deitado (aula com enquadramento de computador) e celular em pé. */
+@custom-variant land (@media (orientation: landscape) and (max-height: 500px));
+@custom-variant phone-portrait (@media (orientation: portrait) and (max-width: 767px));
+
+/*
+ * Tokens do Orbe (docs/DESIGN.md). Tema único escuro, estilo lousa de giz.
+ * Os nomes de cor seguem o DESIGN.md: bg-bg, bg-panel, text-text, text-muted, border-border...
+ */
+:root {
+  color-scheme: dark;
+
+  /* Superfícies */
+  --bg: #09090a;
+  --panel: #111113;
+  --panel-2: #17171a;
+  --panel-3: #1d1d21;
+  --board: #0a0a0c; /* fundo da lousa */
+
+  /* Bordas */
+  --border: #26262b;
+  --border-strong: #3a3a41;
+
+  /* Texto */
+  --text: #f4f4f5;
+  --text-soft: #c9c9cf;
+  --muted: #8e8e96;
+  --faint: #6b6b72;
+
+  /* Semânticas (nunca usar cor como único sinal) */
+  --success: #3ddc84;
+  --warning: #f5b942;
+  --danger: #ff6b6b;
+
+  /* Botão principal */
+  --primary-bg: #f4f4f5;
+  --primary-fg: #0a0a0a;
+
+  /* Raio base usado pelos componentes do shadcn/ui (campos = 12 px) */
+  --radius: 12px;
+}
+
+@theme inline {
+  /* Cores do DESIGN.md */
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-panel-2: var(--panel-2);
+  --color-panel-3: var(--panel-3);
+  --color-board: var(--board);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-text: var(--text);
+  --color-text-soft: var(--text-soft);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-primary-bg: var(--primary-bg);
+  --color-primary-fg: var(--primary-fg);
+
+  /*
+   * Aliases semânticos do shadcn/ui apontando para os tokens do Orbe.
+   * Atenção: no shadcn, `muted` é cor de FUNDO; aqui `muted` é cor de TEXTO (DESIGN.md).
+   * Ao adicionar um componente do shadcn, troque `bg-muted` por `bg-panel-2`.
+   */
+  --color-background: var(--bg);
+  --color-foreground: var(--text);
+  --color-card: var(--panel);
+  --color-card-foreground: var(--text);
+  --color-popover: var(--panel);
+  --color-popover-foreground: var(--text);
+  --color-primary: var(--primary-bg);
+  --color-primary-foreground: var(--primary-fg);
+  --color-secondary: var(--panel-2);
+  --color-secondary-foreground: var(--text);
+  --color-muted-foreground: var(--muted);
+  --color-accent: var(--panel-3);
+  --color-accent-foreground: var(--text);
+  --color-destructive: var(--danger);
+  --color-input: var(--border);
+  --color-ring: var(--text);
+
+  /* Raios do DESIGN.md: rounded-field, rounded-card, rounded-card-lg, rounded-pill */
+  --radius-field: 12px;
+  --radius-card: 22px;
+  --radius-card-lg: 26px;
+  --radius-pill: 9999px;
+  /* Escala usada pelo shadcn/ui (rounded-sm/md/lg/xl) */
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  /* Fontes (carregadas com next/font em app/layout.tsx) */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-hand: var(--font-caveat), "Comic Sans MS", cursive;
+  --font-math: var(--font-stix), "Times New Roman", serif;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    @apply bg-bg text-text;
+  }
+
+  body {
+    @apply bg-bg font-sans text-text antialiased;
+  }
+
+  /* Foco sempre visível para quem navega por teclado */
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-ring;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* Controles da call entram de baixo para cima. */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Aviso "Vire o celular": o aparelho deita e volta. */
+@keyframes rotate-phone {
+  0%,
+  20% {
+    transform: rotate(0deg);
+  }
+  50%,
+  70% {
+    transform: rotate(-90deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}

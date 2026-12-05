@@ -1,0 +1,99 @@
+# Catálogo de aulas prontas: gera roteiros (Sonnet + mathjs), flashcards e
+# questões (Haiku), grava o áudio com a voz do Orbe (Google Chirp 3 HD, até o
+# teto grátis do mês) e publica no Supabase. Só faz o que falta: rodar de novo
+# não regera nada.
+#
+# Roda quando a lista de temas (lib/catalog/topics.ts) ou o script mudam.
+# Segredos: ANTHROPIC_API_KEY, GOOGLE_TTS_API_KEY, SUPABASE_URL,
+# SUPABASE_SERVICE_ROLE_KEY.
+# Amostras para escolher a voz: workflow "Amostras de voz".
+name: Catálogo de aulas
+
+on:
+  push:
+    paths:
+      - lib/catalog/topics.ts
+      - lib/catalog/closings.ts
+      - scripts/catalog/**
+      - agent/src/record-audio.ts
+      - .github/workflows/catalog-build.yml
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Só estes temas (slugs separados por vírgula). Vazio = todos."
+        required: false
+      max:
+        description: "Máximo de temas com trabalho nesta rodada (padrão 40)."
+        required: false
+      regen:
+        description: "true = regerar roteiro e voz dos temas de 'only' (aulas antigas no novo tamanho)."
+        required: false
+
+# actions: write para disparar a próxima rodada (só workflow_dispatch dispara com o GITHUB_TOKEN).
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: catalog-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      # Vazio = todos os temas de lib/catalog/topics.ts (voz aprovada em 2026-12-04).
+      CATALOG_ONLY: ${{ inputs.only || '' }}
+      CATALOG_MAX: ${{ inputs.max || '40' }}
+      CATALOG_REGEN: ${{ inputs.regen || 'false' }}
+      CATALOG_OUT: ${{ github.workspace }}/catalog-out
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+
+      - name: Gerar o que falta (roteiros, flashcards, questões)
+        env:
+          CATALOG_PHASE: content
+        run: npx vitest run --config vitest.catalog.config.mts
+
+      - name: Gravar o áudio com a voz do Orbe
+        env:
+          CATALOG_PHASE: record
+        run: npx vitest run --config vitest.catalog.config.mts
+
+      - name: Converter para mp3
+        run: |
+          shopt -s nullglob
+          for f in "$CATALOG_OUT"/audio/*/*.wav; do
+            ffmpeg -loglevel error -y -i "$f" -ac 1 -b:a 48k "${f%.wav}.mp3"
+          done
+          du -sh "$CATALOG_OUT/audio" 2>/dev/null || true
+
+      - name: Publicar
+        env:
+          CATALOG_PHASE: publish
+        run: npx vitest run --config vitest.catalog.config.mts
+
+      - name: Próxima rodada
+        # Só em rodadas completas (sem "only"), se ainda falta tema e esta rodada publicou algo.
+        if: inputs.only == '' || inputs.only == null
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -f "$CATALOG_OUT/more" ] && [ -f "$CATALOG_OUT/progress" ]; then
+            gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/catalog-build.yml/dispatches" \
+              -f ref="$GITHUB_REF_NAME" -f "inputs[max]=${CATALOG_MAX}"
+            echo "próxima rodada disparada"
+          else
+            echo "sem próxima rodada"
+          fi

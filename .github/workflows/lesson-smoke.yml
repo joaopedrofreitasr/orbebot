@@ -1,0 +1,36 @@
+# Teste manual da geração do roteiro da aula com a API de verdade (gasta centavos).
+# Mostra só códigos e números, nunca a chave nem o conteúdo.
+name: lesson-smoke
+
+on:
+  workflow_dispatch:
+  # Também roda quando o próprio teste muda (o disparo manual só existe no branch principal).
+  push:
+    paths:
+      - tests/smoke/**
+      - .github/workflows/lesson-smoke.yml
+      - lib/ai/client.ts
+      - lib/ai/lesson.ts
+      - lib/ai/lesson-format.ts
+      - lib/ai/personas.ts
+      - lib/math/**
+      - lib/chat/**
+      - lib/ai/flashcards.ts
+      - lib/ai/questions.ts
+      - lib/ai/materials.ts
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      LESSON_SMOKE: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx vitest run tests/smoke/lesson-smoke.test.ts

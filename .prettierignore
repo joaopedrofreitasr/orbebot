@@ -1,0 +1,14 @@
+node_modules
+.next
+out
+coverage
+package-lock.json
+next-env.d.ts
+# Documentos do projeto e referências: não reformatar
+docs
+assets
+CLAUDE.md
+AGENTS.md
+README.md
+# Gerado pelo Supabase CLI
+supabase/config.jsonc

@@ -1,0 +1,33 @@
+# Amostras de voz: grava a mesma frase com cada voz Google Chirp 3 HD em pt-BR
+# (artefato "amostras-de-voz", guardado por 7 dias) para o dono escolher a voz
+# do Orbe nas aulas prontas. Gasta ~4 mil caracteres da cota grátis do mês.
+# Segredo: GOOGLE_TTS_API_KEY.
+name: Amostras de voz
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/voice-samples.yml
+
+jobs:
+  samples:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
+      CATALOG_OUT: ${{ github.workspace }}/catalog-out
+      CATALOG_PHASE: samples
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx vitest run --config vitest.catalog.config.mts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: amostras-de-voz
+          path: catalog-out/samples
+          retention-days: 7

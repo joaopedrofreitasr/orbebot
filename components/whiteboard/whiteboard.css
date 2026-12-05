@@ -1,0 +1,561 @@
+/*
+ * Estilos da lousa (portados de docs/design-reference/whiteboard-prototype.html).
+ * Cores: giz = --text, destaque âmbar = --warning, anotações em verde-menta.
+ * As durações vêm do JS (já divididas pela velocidade) via style inline.
+ */
+
+.wb {
+  --wb-chalk: var(--text);
+  --wb-amber: var(--warning);
+  --wb-coral: var(--danger);
+  --wb-mint: #7bdcb5;
+}
+
+/* Layout do design (Aula.dc.html): explicação | divisória | exemplo. */
+.wb-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
+  min-height: 100%;
+}
+
+.wb-divider {
+  display: none;
+  background: var(--border);
+}
+
+.wb-col {
+  /* Tamanhos da coluna da explicação (a do exemplo é menor, como no design). */
+  --wb-math: clamp(20px, 2vw, 25px);
+  --wb-box: clamp(26px, 2.8vw, 38px);
+  --wb-text: clamp(16px, 1.45vw, 19px);
+  min-width: 0;
+}
+
+.wb-col-example {
+  --wb-math: clamp(18px, 1.6vw, 20px);
+  --wb-box: clamp(21px, 2vw, 26px);
+  --wb-text: clamp(15px, 1.35vw, 18px);
+}
+
+.wb-col-inner {
+  transform-origin: top left;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@media (min-width: 1024px) {
+  .wb-stage {
+    overflow: hidden;
+  }
+
+  .wb-cols {
+    height: 100%;
+  }
+
+  .wb-cols-2 {
+    grid-template-columns: minmax(0, 1.15fr) 1px minmax(0, 1fr);
+    gap: 28px;
+  }
+
+  .wb-cols-2 .wb-divider {
+    display: block;
+    animation: wb-fade-in 0.6s ease both;
+  }
+
+  .wb-col {
+    position: relative;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .wb-col-scroll {
+    overflow-y: auto;
+  }
+}
+
+/* Título escrito à mão, com o traço embaixo. */
+.wb-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 4px;
+  color: var(--wb-chalk);
+}
+
+.wb-title {
+  position: relative;
+  align-self: flex-start;
+  font-family: var(--font-caveat), cursive;
+  font-weight: 700;
+  font-size: clamp(34px, 3.4vw, 52px);
+  line-height: 1;
+}
+
+.wb-underline {
+  display: block;
+  width: 100%;
+  height: 12px;
+  overflow: visible;
+}
+
+/* Frases curtas (com matemática no meio). */
+.wb-text {
+  position: relative;
+  align-self: flex-start;
+  margin: 0;
+  font-size: var(--wb-text);
+  line-height: 1.5;
+  color: #e4e4e7;
+}
+
+.wb-text .katex {
+  font-size: 1.12em;
+}
+
+/* Exemplo: pílula + enunciado. */
+.wb-example {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.wb-pill {
+  align-self: flex-start;
+  padding: 6px 18px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--panel);
+  font-size: 14px;
+  color: var(--text);
+}
+
+.wb-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 22px;
+  min-height: 1em;
+}
+
+.wb-bullet {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin: 0 2px 0 4px;
+  border-radius: 50%;
+  background: var(--wb-chalk);
+  opacity: 0.85;
+}
+
+.wb-line:has(.wb-bullet) {
+  column-gap: 10px;
+}
+
+.wb-eq {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 0.16em;
+  font-size: var(--wb-math);
+  color: var(--wb-chalk);
+}
+
+.wb-eq .katex {
+  font-size: 1em;
+}
+
+/* Fórmula principal: caixa de giz com riscos de destaque (como no design). */
+.wb-line.wb-emph {
+  align-self: center;
+  margin: 8px 40px 6px 0;
+}
+
+.wb-line.wb-emph .wb-eq {
+  font-size: var(--wb-box);
+  border: 3px solid var(--wb-chalk);
+  border-radius: 22px;
+  padding: 0.22em 0.75em;
+}
+
+.wb-sparks {
+  position: absolute;
+  right: -1.05em;
+  top: -0.55em;
+  width: 1.05em;
+  height: 0.92em;
+  font-size: var(--wb-box);
+  color: var(--wb-chalk);
+  pointer-events: none;
+}
+
+/* Escrita: revelação da esquerda para a direita + caneta. */
+.wb-reveal {
+  animation: wb-reveal var(--wb-dur, 1s) linear both;
+}
+
+@keyframes wb-reveal {
+  from {
+    clip-path: inset(-24px 100% -24px -16px);
+  }
+  to {
+    clip-path: inset(-24px 0 -24px -16px);
+  }
+}
+
+/* Bloco escrito a giz: o conteúdo é recortado, o giz fica por cima. */
+.wb-written {
+  position: relative;
+  min-width: 0;
+  align-self: flex-start;
+}
+
+.wb-line .wb-written {
+  align-self: auto;
+}
+
+/* Giz: a ponta acompanha a escrita. */
+.wb-pen {
+  position: absolute;
+  top: 78%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.wb-chalk {
+  position: absolute;
+  left: -8px;
+  top: -44px;
+  width: 65px;
+  height: 57px;
+  overflow: visible;
+  filter: drop-shadow(0 3px 4px #00000080);
+  animation: wb-chalk-wiggle 0.22s ease-in-out infinite alternate;
+  transform-origin: 8px 44px;
+}
+
+@keyframes wb-chalk-wiggle {
+  from {
+    transform: rotate(-3deg) translateY(0);
+  }
+  to {
+    transform: rotate(3deg) translateY(-2px);
+  }
+}
+
+.wb-dust {
+  animation: wb-dust 0.5s linear infinite;
+}
+
+@keyframes wb-dust {
+  from {
+    opacity: 0.7;
+    transform: translate(0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-4px, 6px);
+  }
+}
+
+.wb-pen-line {
+  animation: wb-pen-line var(--wb-dur, 1s) linear both;
+}
+
+@keyframes wb-pen-line {
+  from {
+    left: 0;
+    opacity: 1;
+  }
+  97% {
+    opacity: 1;
+  }
+  to {
+    left: 100%;
+    opacity: 0;
+  }
+}
+
+/* Termos marcados: destaque (fundo) e risco (linha coral). */
+.wb-piece {
+  position: relative;
+  display: block;
+  padding: 0 0.04em;
+}
+
+.wb-mark {
+  transition:
+    color 0.3s,
+    opacity 0.4s;
+}
+
+.wb-mark::before,
+.wb-mark::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+
+.wb-mark::before {
+  inset: -6px -8px;
+  border-radius: 10px;
+  background: var(--hl, var(--wb-amber));
+  opacity: 0.22;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.45s ease;
+}
+
+.wb-mark::after {
+  left: -4px;
+  right: -4px;
+  top: 54%;
+  height: 4px;
+  border-radius: 3px;
+  background: var(--wb-coral);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.5s ease;
+}
+
+.wb-mark.wb-hl {
+  color: var(--hl);
+}
+
+.wb-mark.wb-hl::before {
+  transform: scaleX(1);
+}
+
+.wb-mark.wb-struck {
+  opacity: 0.5;
+}
+
+.wb-mark.wb-struck::after {
+  transform: scaleX(1);
+}
+
+.wb-hl-amber {
+  --hl: var(--wb-amber);
+}
+
+.wb-hl-coral {
+  --hl: var(--wb-coral);
+}
+
+.wb-hl-mint {
+  --hl: var(--wb-mint);
+}
+
+/* Anotações manuscritas. */
+.wb-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.wb-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-caveat), cursive;
+  font-weight: 700;
+  font-size: clamp(22px, 2.6vw, 30px);
+  color: var(--wb-mint);
+}
+
+.wb-note svg {
+  flex: none;
+  width: 30px;
+  height: 24px;
+}
+
+.wb-note.wb-anim {
+  animation: wb-note var(--wb-dur, 0.7s) ease both;
+}
+
+@keyframes wb-note {
+  from {
+    clip-path: inset(-6px 100% -6px 0);
+  }
+  to {
+    clip-path: inset(-6px -16px -6px 0);
+  }
+}
+
+/* Gráfico e triângulo. */
+.wb-block {
+  margin: 0 0 14px;
+}
+
+.wb-block svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.wb-block text {
+  font-family: var(--font-caveat), cursive;
+  font-weight: 700;
+  font-size: 24px;
+  fill: var(--wb-chalk);
+}
+
+.wb-block text.wb-tick {
+  font-family: var(--font-inter), sans-serif;
+  font-size: 11px;
+  font-weight: 400;
+  fill: var(--muted);
+}
+
+.wb-draw {
+  stroke-dasharray: 1;
+  animation: wb-draw var(--wb-dur, 1s) ease both;
+  animation-delay: var(--wb-delay, 0s);
+}
+
+@keyframes wb-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.wb-fade-in {
+  animation: wb-fade-in var(--wb-dur, 0.4s) ease both;
+  animation-delay: var(--wb-delay, 0s);
+}
+
+@keyframes wb-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.wb-label {
+  transition: fill 0.3s;
+}
+
+.wb-label-changed {
+  fill: var(--wb-mint) !important;
+}
+
+/* "clear": a lousa some antes de esvaziar (movimento reduzido). */
+.wb-fading {
+  opacity: 0;
+  transition: opacity var(--wb-dur, 0.45s) ease;
+}
+
+/* "clear": o apagador passa em zigue-zague e o giz some atrás dele. */
+.wb-erasing {
+  animation: wb-erase var(--wb-dur, 1.5s) ease-in both;
+}
+
+@keyframes wb-erase {
+  0% {
+    opacity: 1;
+    filter: blur(0);
+    clip-path: inset(0 0 0 0);
+  }
+  35% {
+    opacity: 0.75;
+    filter: blur(0.5px);
+    clip-path: inset(18% 0 0 0);
+  }
+  70% {
+    opacity: 0.4;
+    filter: blur(1.5px);
+    clip-path: inset(52% 0 0 0);
+  }
+  100% {
+    opacity: 0;
+    filter: blur(3px);
+    clip-path: inset(100% 0 0 0);
+  }
+}
+
+.wb-eraser {
+  position: absolute;
+  z-index: 5;
+  width: clamp(90px, 10vw, 130px);
+  aspect-ratio: 120 / 56;
+  margin: -28px 0 0 -60px;
+  pointer-events: none;
+  filter: drop-shadow(0 8px 10px #00000099);
+  animation: wb-eraser-path var(--wb-dur, 1.5s) ease-in-out both;
+}
+
+.wb-eraser svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+@keyframes wb-eraser-path {
+  0% {
+    left: 6%;
+    top: 12%;
+    transform: rotate(-8deg);
+  }
+  18% {
+    left: 92%;
+    top: 16%;
+    transform: rotate(6deg);
+  }
+  36% {
+    left: 10%;
+    top: 40%;
+    transform: rotate(-6deg);
+  }
+  54% {
+    left: 90%;
+    top: 46%;
+    transform: rotate(6deg);
+  }
+  72% {
+    left: 8%;
+    top: 72%;
+    transform: rotate(-6deg);
+  }
+  92% {
+    left: 90%;
+    top: 84%;
+    transform: rotate(5deg);
+    opacity: 1;
+  }
+  100% {
+    left: 96%;
+    top: 90%;
+    opacity: 0;
+  }
+}
+
+/* Ao pular de passo, o estado aparece pronto (sem transições). */
+.wb-instant *,
+.wb-instant *::before,
+.wb-instant *::after {
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wb *,
+  .wb *::before,
+  .wb *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .wb-pen,
+  .wb-eraser {
+    display: none;
+  }
+}

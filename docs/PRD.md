@@ -25,12 +25,13 @@ As telas `Canais`, `Voz`, `Sugestoes` e `Professor` são **fase 2**. Não constr
 ## 4. Requisitos funcionais
 
 ### 4.1 Conta e acesso
-- Cadastro e login com e-mail (link mágico) via Supabase Auth.
+- Cadastro e login com e-mail e senha via Supabase Auth (sem confirmação por e-mail no MVP).
 - Perfil com nome, ano escolar. Menor de idade: guardar a aceitação dos termos (`consents`) e exibir aviso de privacidade.
 - Cada aluno só vê os próprios dados (RLS).
 
 ### 4.2 Aula ao vivo (núcleo do produto)
-- O aluno escolhe um tema ou pergunta algo ("me explica Bhaskara").
+- **Formato principal: call de voz com o Orbe** (LiveKit, decidido em 2026-12-03). O aluno entra na aula, o Orbe cumprimenta brevemente, o aluno diz o que quer aprender (de "1 + 1" até cálculo ou Monte Carlo) e o Orbe explica conversando. O aluno interrompe falando ou escrevendo. Tempo máximo por aula para controlar custo. Etapas: call por voz → lousa sincronizada com a fala → limites e custo de voz.
+- Alternativa por texto (e fallback): o aluno escolhe um tema ou pergunta algo ("me explica Bhaskara").
 - O servidor pede ao Claude um **roteiro JSON** (seção 6). O front reproduz passo a passo: o Orbe **fala** a frase `say` enquanto a lousa executa as ações `do`.
 - Controles: Explicar/Pausar/Continuar, passo anterior/próximo, clicar em um passo da lista, velocidade (0,75x, 1x, 1,5x), voz ligada/desligada.
 - Plano da aula na lateral (etapas geradas junto com o roteiro).
@@ -104,6 +105,11 @@ As telas `Canais`, `Voz`, `Sugestoes` e `Professor` são **fase 2**. Não constr
 | `point` | `x`, `y`, `text?` | Ponto rotulado no último gráfico |
 | `triangle` | `a`, `b`, `labels?` | Triângulo retângulo |
 | `label` | `target` (`c`), `text` | Troca o rótulo no triângulo |
+| `title` | `text` | Título escrito à mão no topo da lousa (um por lousa) |
+| `text` | `text` (matemática entre `$...$`) | Frase curta de explicação; a matemática dela também é conferida |
+| `example` | `text?` | Abre a coluna "Exemplo" (à direita), com o enunciado; o que vem depois vai para ela |
+| `figure` | `kind`, medidas do tipo (`side`, `radius`, `height`, `n`...), `labels?` | Desenha figura plana ou sólido 3D (cubo, prisma, pirâmide, cilindro, cone, esfera), com arestas escondidas tracejadas. Rótulos numéricos são conferidos com a geometria |
+| `reveal` | `element`, `text?`, `color?` | Destaca um elemento da última figura (altura, apótema, raio...) |
 | `clear` | | Limpa a lousa |
 | `pause` | `ms?` | Pausa |
 
@@ -140,13 +146,14 @@ Peça ao Claude Code para propor o SQL das migrações e revisar com você antes
 Todas: autenticação, limite diário, validação de entrada, registro em `ai_usage`, erros amigáveis.
 
 ## 9. Fora do escopo do MVP
-Campus, salas de voz, sugestões da escola, painel do professor, portal dos pais, videoaulas e áudios, LiveKit, app nativo, multi-escola ativa.
+Campus, salas de voz entre alunos, sugestões da escola, painel do professor, portal dos pais, videoaulas e áudios, app nativo, multi-escola ativa.
 
 ## 10. Riscos e mitigação
 | Risco | Mitigação |
 |---|---|
 | IA erra a conta | Conferência com `mathjs`, refazer se falhar, banco de casos de teste |
 | Custo estoura | Haiku por padrão, cache, limites diários, painel de gasto |
-| Voz do navegador ruim ou ausente | Legenda sempre visível, fallback para texto, `VoiceProvider` trocável |
+| Voz do navegador ruim ou ausente | Call com voz natural (LiveKit); legenda sempre visível; fallback para texto |
+| Custo da call de voz | Haiku na conversa, tempo máximo por aula, uso em `ai_usage` (`call`), limite diário |
 | Menores de idade | Consentimento, minimização de dados, moderação, sem DM |
 | Latência da aula | Estado de carregamento, cache, modelo adequado, JSON enxuto |

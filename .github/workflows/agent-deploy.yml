@@ -1,0 +1,89 @@
+# Publica o agente de voz do Orbe (pasta agent/) no LiveKit Cloud.
+#
+# Roda sozinho a cada push que mexa em agent/ (main ou branches claude/**):
+#   - sem agent/livekit.toml: cria o agente e salva esse arquivo no branch;
+#   - com o arquivo: publica uma nova versão.
+# Se faltarem segredos, o job falha com a lista; depois de cadastrá-los, use "Re-run jobs".
+#
+# Segredos do repositório (Settings → Secrets and variables → Actions):
+#   LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET  (projeto no LiveKit Cloud)
+#   ANTHROPIC_API_KEY                                 (o Claude da call)
+#   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY            (gravar o uso em ai_usage)
+name: Agente de voz (LiveKit Cloud)
+
+on:
+  workflow_dispatch:
+    inputs:
+      region:
+        description: "Região do agente (só na criação). Se for inválida, o erro lista as opções."
+        type: string
+        default: us-east
+  push:
+    branches: [main, "claude/**"]
+    paths: ["agent/**", ".github/workflows/agent-deploy.yml"]
+
+permissions:
+  contents: write # o "create" salva agent/livekit.toml no repositório
+
+concurrency:
+  group: livekit-agent
+  cancel-in-progress: false
+
+jobs:
+  agent:
+    runs-on: ubuntu-latest
+    env:
+      LIVEKIT_URL: ${{ secrets.LIVEKIT_URL }}
+      LIVEKIT_API_KEY: ${{ secrets.LIVEKIT_API_KEY }}
+      LIVEKIT_API_SECRET: ${{ secrets.LIVEKIT_API_SECRET }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      REGION: ${{ inputs.region || vars.LIVEKIT_AGENT_REGION || 'us-east' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Conferir segredos
+        run: |
+          missing=""
+          for name in LIVEKIT_URL LIVEKIT_API_KEY LIVEKIT_API_SECRET ANTHROPIC_API_KEY SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY; do
+            if [ -z "${!name}" ]; then missing="$missing $name"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Faltam segredos do repositório:$missing (Settings → Secrets and variables → Actions)."
+            exit 1
+          fi
+
+      - name: Criar ou atualizar?
+        run: |
+          if [ -f agent/livekit.toml ]; then echo "ACTION=deploy" >> "$GITHUB_ENV"; else echo "ACTION=create" >> "$GITHUB_ENV"; fi
+
+      - name: Instalar o CLI do LiveKit
+        run: curl -sSL https://get.livekit.io/cli | bash
+
+      - name: Testar o agente
+        working-directory: agent
+        run: npm ci && npm run typecheck
+
+      - name: Criar o agente (primeira vez)
+        if: env.ACTION == 'create'
+        run: |
+          lk agent create --region "$REGION" \
+            --secrets "ANTHROPIC_API_KEY=$ANTHROPIC_API_KEY" \
+            --secrets "SUPABASE_URL=$SUPABASE_URL" \
+            --secrets "SUPABASE_SERVICE_ROLE_KEY=$SUPABASE_SERVICE_ROLE_KEY" \
+            agent
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add agent/livekit.toml
+          git commit -m "chore(agent): registrar o agente no LiveKit Cloud"
+          git push
+
+      - name: Publicar nova versão
+        if: env.ACTION == 'deploy'
+        run: |
+          lk agent deploy \
+            --secrets "ANTHROPIC_API_KEY=$ANTHROPIC_API_KEY" \
+            --secrets "SUPABASE_URL=$SUPABASE_URL" \
+            --secrets "SUPABASE_SERVICE_ROLE_KEY=$SUPABASE_SERVICE_ROLE_KEY" \
+            agent

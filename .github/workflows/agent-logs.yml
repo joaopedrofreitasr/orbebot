@@ -1,0 +1,26 @@
+# Mostra o estado e os registros recentes do agente de voz (para diagnóstico).
+# Para ver de novo: Actions → "Agente de voz: registros" → Re-run jobs.
+# Os registros do agente não têm o conteúdo da conversa (só eventos e erros).
+name: "Agente de voz: registros"
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths: [".github/workflows/agent-logs.yml"]
+
+jobs:
+  logs:
+    runs-on: ubuntu-latest
+    env:
+      LIVEKIT_URL: ${{ secrets.LIVEKIT_URL }}
+      LIVEKIT_API_KEY: ${{ secrets.LIVEKIT_API_KEY }}
+      LIVEKIT_API_SECRET: ${{ secrets.LIVEKIT_API_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar o CLI do LiveKit
+        run: curl -sSL https://get.livekit.io/cli | bash
+      - name: Estado do agente
+        run: lk agent status agent
+      - name: Registros recentes (60 s)
+        run: timeout 60 lk agent logs agent || true
