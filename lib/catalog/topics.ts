@@ -2679,7 +2679,7 @@ export const CATALOG_TOPICS: readonly CatalogTopic[] = [
     "medium",
     "negacao-proposicoes",
     "Negação de proposições",
-    "Negação de proposições (tema: Lógica; Lógica e raciocínio)",
+    "Negação de proposições (tema: Lógica). Escreva proposições, negações e quantificadores em palavras, sem símbolos de lógica nem LaTeX.",
   ),
   sub(
     "logica",
