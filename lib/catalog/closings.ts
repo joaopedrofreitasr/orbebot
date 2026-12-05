@@ -1,4 +1,5 @@
 import type { LessonScript, LessonStep } from "@/components/whiteboard/schema";
+import { DEFAULT_GOOGLE_VOICE } from "./google-tts";
 
 /**
  * Encerramento das aulas prontas, no passo "Sua vez": o Orbe fala uma destas
@@ -43,10 +44,20 @@ export const CLOSING_LINES = [
   "Agora é com você! Preparei exercícios para você resolver, alguns flashcards e um resumo, com materiais interessantes para seguir estudando.",
 ] as const;
 
-/** Versão do texto (FNV-1a de 32 bits em base 36): muda quando uma frase muda. */
-export function closingsVersion(lines: readonly string[] = CLOSING_LINES): string {
+/** Voz das frases gravadas: trocar a voz muda a versão e o workflow grava de novo. */
+export const CLOSINGS_VOICE = DEFAULT_GOOGLE_VOICE;
+
+/**
+ * Versão do texto e da voz (FNV-1a de 32 bits em base 36): muda quando uma
+ * frase ou a voz muda.
+ */
+export function closingsVersion(
+  lines: readonly string[] = CLOSING_LINES,
+  voice: string = CLOSINGS_VOICE,
+): string {
   let h = 0x811c9dc5;
-  for (const ch of lines.join("\n")) {
+  // Sem voz do Google (a gravação antiga), a versão depende só do texto.
+  for (const ch of (voice ? [voice, ...lines] : lines).join("\n")) {
     h ^= ch.codePointAt(0) ?? 0;
     h = Math.imul(h, 0x01000193) >>> 0;
   }

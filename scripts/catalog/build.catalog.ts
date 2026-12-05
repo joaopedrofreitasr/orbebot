@@ -1,12 +1,16 @@
 /**
  * Monta o catálogo de aulas prontas (CLAUDE.md §6, decisão 2026-12-04).
- * Roda no GitHub Actions (workflow "Catálogo de aulas"), em duas fases:
+ * Roda no GitHub Actions (workflow "Catálogo de aulas"), em fases:
  *
  *   CATALOG_PHASE=content  gera o que falta de cada tema (roteiro com Sonnet +
  *                          mathjs; flashcards e questões com Haiku), grava como
- *                          rascunho e lista as falas sem áudio em pending.json.
+ *                          rascunho e lista as falas sem áudio em pending.json,
+ *                          até o teto de caracteres de voz do mês.
+ *   CATALOG_PHASE=record   grava as falas com a voz do Orbe (Google Chirp 3 HD).
  *   CATALOG_PHASE=publish  sobe os áudios gravados (mp3) para o Storage e
  *                          publica as aulas que têm roteiro e áudio.
+ *   CATALOG_PHASE=samples  grava uma frase com cada voz Chirp 3 HD pt-BR (para
+ *                          escolher a voz do Orbe).
  *
  * O uso de IA vai para ai_usage sem aluno (user_id nulo). O log mostra só
  * slugs, códigos e números.
@@ -23,7 +27,20 @@ import { generateMaterial } from "@/lib/ai/materials";
 import { modelFor } from "@/lib/ai/models";
 import { estimateCostUsd, type TokenUsage } from "@/lib/ai/pricing";
 import { generateQuestions } from "@/lib/ai/questions";
+import { LESSON_LENGTHS } from "@/lib/ai/lesson";
 import { CLOSING_LINES, CLOSING_SLUG, closingPath, closingsVersion } from "@/lib/catalog/closings";
+import {
+  charsOf,
+  DEFAULT_GOOGLE_VOICE,
+  DEFAULT_MONTHLY_CHARS,
+  fitBudget,
+  isGoogleAudio,
+  listChirpVoices,
+  monthlyChars,
+  synthesize,
+  wavDurationMs,
+} from "@/lib/catalog/google-tts";
+import { byPriority } from "@/lib/catalog/priority";
 import { CATALOG_TOPICS, type CatalogTopic } from "@/lib/catalog/topics";
 
 const OUT = process.env.CATALOG_OUT ?? "catalog-out";
@@ -38,6 +55,9 @@ const REGEN = process.env.CATALOG_REGEN === "true" && ONLY.length > 0;
 // No máximo N temas com trabalho por rodada (um job do GitHub tem limite de tempo).
 const MAX = Math.max(1, Number(process.env.CATALOG_MAX) || 40);
 const CONCURRENCY = 4;
+// Voz do Orbe nas aulas prontas e teto de caracteres de voz por mês (cota grátis).
+const VOICE = process.env.ORBE_GOOGLE_VOICE || DEFAULT_GOOGLE_VOICE;
+const VOICE_BUDGET = Number(process.env.CATALOG_VOICE_BUDGET) || DEFAULT_MONTHLY_CHARS;
 const BUCKET = "catalog-audio";
 
 function admin() {
@@ -68,7 +88,20 @@ async function pool<T>(items: T[], n: number, fn: (item: T) => Promise<void>) {
 }
 
 const topics = (): CatalogTopic[] =>
-  ONLY.length ? CATALOG_TOPICS.filter((t) => ONLY.includes(t.slug)) : [...CATALOG_TOPICS];
+  byPriority(ONLY.length ? CATALOG_TOPICS.filter((t) => ONLY.includes(t.slug)) : CATALOG_TOPICS);
+
+/** Caracteres de voz estimados de um tema (pelo roteiro, ou pelo tamanho da aula). */
+function estimateChars(topic: CatalogTopic, script: LessonScript | null): number {
+  if (script && !staleScript(topic, script)) return charsOf(script.steps.map((s) => s.say));
+  return { short: 2_800, medium: 4_800, long: 7_500 }[topic.length ?? "medium"];
+}
+
+/** Roteiro bem mais curto que o tamanho do tema (aulas antigas de ~2 min): regerar. */
+function staleScript(topic: CatalogTopic, script: LessonScript): boolean {
+  if (!topic.length) return false;
+  const [min] = LESSON_LENGTHS[topic.length].steps;
+  return script.steps.length < Math.ceil(min * 0.75);
+}
 
 async function schools(db: Admin): Promise<{ all: string[]; main: string }> {
   const { data, error } = await db.from("schools").select("id, is_default");
@@ -78,6 +111,13 @@ async function schools(db: Admin): Promise<{ all: string[]; main: string }> {
 }
 
 async function content(db: Admin) {
+  if (!VOICE) {
+    // Sem voz escolhida, não adianta gerar roteiro (ficaria sem áudio).
+    console.log("catalogo: a voz do Orbe ainda não foi escolhida (amostras de voz); nada a fazer");
+    mkdirSync(OUT, { recursive: true });
+    writeFileSync(join(OUT, "pending.json"), "[]");
+    return;
+  }
   const { all, main } = await schools(db);
   const { data, error } = await db.from("catalog_lessons").select("*").eq("school_id", main);
   if (error) {
@@ -110,17 +150,40 @@ async function content(db: Admin) {
   // Só os temas com algo a fazer, até MAX por rodada; o resto fica para a próxima.
   const needsWork = (topic: CatalogTopic) => {
     const row = existing.get(topic.slug);
+    const parsed = row ? parseLessonScript(row.script) : null;
     return (
       REGEN ||
       !row ||
-      !parseLessonScript(row.script).ok ||
-      !row.audio ||
+      !parsed?.ok ||
+      staleScript(topic, parsed.script) ||
+      !isGoogleAudio(row.audio) ||
       !row.flashcards ||
       !row.questions ||
       (hasSummary && !row.summary)
     );
   };
-  const todo = topics().filter(needsWork);
+  // Teto de voz do mês: os temas que vão precisar de voz nova só entram se a
+  // estimativa couber no saldo (sem gastar Claude com o que só grava no mês que vem).
+  const used = monthlyChars(
+    (data as Row[]).map((r) => r.audio),
+    new Date(),
+  );
+  let budget = VOICE_BUDGET - used - charsOf(CLOSING_LINES);
+  const needing = topics().filter(needsWork);
+  const todo = needing.filter((topic) => {
+    const row = existing.get(topic.slug);
+    const parsed = row && !REGEN ? parseLessonScript(row.script) : null;
+    const keepsAudio =
+      parsed?.ok && !staleScript(topic, parsed.script) && isGoogleAudio(row?.audio);
+    if (keepsAudio) return true;
+    const estimate = estimateChars(topic, parsed?.ok ? parsed.script : null);
+    if (estimate > budget) return false;
+    budget -= estimate;
+    return true;
+  });
+  if (needing.length > todo.length) {
+    console.log(`voz: ${needing.length - todo.length} temas esperam o próximo mês (teto de voz)`);
+  }
   const list = todo.slice(0, MAX);
   if (todo.length > list.length) {
     console.log(`catalogo: ${todo.length - list.length} temas ficam para a próxima rodada`);
@@ -131,7 +194,7 @@ async function content(db: Admin) {
     const patch: Record<string, unknown> = {};
     let script: LessonScript | null = null;
     const parsed = row && !REGEN ? parseLessonScript(row.script) : null;
-    if (parsed?.ok) script = parsed.script;
+    if (parsed?.ok && !staleScript(topic, parsed.script)) script = parsed.script;
 
     if (!script) {
       const r = await generateLesson(
@@ -220,7 +283,7 @@ async function content(db: Admin) {
       if (werr) console.log(`catalogo[${topic.slug}]: falha ao gravar (${werr.code})`);
     }
 
-    const audioMissing = !row?.audio || "audio" in patch;
+    const audioMissing = !isGoogleAudio(row?.audio) || "audio" in patch;
     if (audioMissing) pending.push({ slug: topic.slug, says: script.steps.map((s) => s.say) });
   });
 
@@ -233,18 +296,92 @@ async function content(db: Admin) {
     console.log(`catalogo[${CLOSING_SLUG}]: ${CLOSING_LINES.length} frases para gravar`);
   }
 
-  mkdirSync(OUT, { recursive: true });
-  writeFileSync(join(OUT, "pending.json"), JSON.stringify(pending));
+  // Teto de voz do mês: grava primeiro o encerramento e os temas mais importantes.
+  const order = new Map(topics().map((t, i) => [t.slug, i]));
+  pending.sort((a, b) => (order.get(a.slug) ?? -1) - (order.get(b.slug) ?? -1));
+  const { take, left } = fitBudget(pending, Math.max(0, VOICE_BUDGET - used));
   console.log(
-    `catalogo: ${list.length} temas, ${pending.length} sem áudio, custo US$ ${spent.toFixed(3)}`,
+    `voz: ${used} caracteres no mês, ${charsOf(take.flatMap((p) => p.says))} nesta rodada, teto ${VOICE_BUDGET}`,
   );
+  if (left.length) console.log(`voz: ${left.length} aulas esperam o próximo mês (teto atingido)`);
+
+  mkdirSync(OUT, { recursive: true });
+  writeFileSync(join(OUT, "pending.json"), JSON.stringify(take));
+  console.log(
+    `catalogo: ${list.length} temas, ${take.length} para gravar, custo US$ ${spent.toFixed(3)}`,
+  );
+}
+
+type Manifest = Record<
+  string,
+  { voice: string; chars: number; steps: { file: string; ms: number }[] }
+>;
+
+/** Grava as falas pendentes com a voz do Orbe (WAV; o workflow converte para mp3). */
+async function recordVoice() {
+  const key = process.env.GOOGLE_TTS_API_KEY;
+  if (!key) throw new Error("Falta o segredo GOOGLE_TTS_API_KEY.");
+  const outDir = join(OUT, "audio");
+  mkdirSync(outDir, { recursive: true });
+  if (!VOICE) {
+    console.log("voz: a voz do Orbe ainda não foi escolhida; nada gravado");
+    writeFileSync(join(outDir, "manifest.json"), "{}");
+    return;
+  }
+  const pending = JSON.parse(readFileSync(join(OUT, "pending.json"), "utf8")) as {
+    slug: string;
+    says: string[];
+  }[];
+  const manifest: Manifest = {};
+  await pool(pending, CONCURRENCY, async (lesson) => {
+    const dir = join(outDir, lesson.slug);
+    mkdirSync(dir, { recursive: true });
+    const steps: { file: string; ms: number }[] = [];
+    for (const [i, say] of lesson.says.entries()) {
+      try {
+        const wav = await synthesize(say, { voice: VOICE, key, encoding: "LINEAR16" });
+        const file = `${i}.wav`;
+        writeFileSync(join(dir, file), wav);
+        steps.push({ file, ms: wavDurationMs(wav) });
+      } catch (err) {
+        console.log(
+          `audio[${lesson.slug}]: passo ${i + 1} falhou (${err instanceof Error ? err.message : "erro"})`,
+        );
+        return;
+      }
+    }
+    manifest[lesson.slug] = { voice: `google/${VOICE}`, chars: charsOf(lesson.says), steps };
+    const seconds = Math.round(steps.reduce((n, x) => n + x.ms, 0) / 1000);
+    console.log(`audio[${lesson.slug}]: ${steps.length} falas, ${seconds} s`);
+  });
+  writeFileSync(join(outDir, "manifest.json"), JSON.stringify(manifest));
+}
+
+/** Uma frase com cada voz Chirp 3 HD pt-BR, em mp3, para o dono escolher a voz. */
+async function samples() {
+  const key = process.env.GOOGLE_TTS_API_KEY;
+  if (!key) throw new Error("Falta o segredo GOOGLE_TTS_API_KEY.");
+  const text =
+    "Oi! Eu sou o Orbe, seu professor de matemática. Hoje vamos aprender equação do segundo grau. " +
+    "Olha a lousa: x ao quadrado menos cinco x mais seis igual a zero. Primeiro, calculamos o delta.";
+  const voices = await listChirpVoices("pt-BR", { key });
+  const dir = join(OUT, "samples");
+  mkdirSync(dir, { recursive: true });
+  for (const v of voices) {
+    const mp3 = await synthesize(text, { voice: v.name, key, encoding: "MP3" });
+    const label = v.name.replace("pt-BR-Chirp3-HD-", "");
+    writeFileSync(join(dir, `${v.gender.toLowerCase() || "voz"}-${label}.mp3`), mp3);
+  }
+  console.log(`amostras: ${voices.length} vozes, ${voices.length * text.length} caracteres`);
 }
 
 async function publish(db: Admin) {
   const { all } = await schools(db);
   const manifestPath = join(OUT, "audio", "manifest.json");
-  const manifest: Record<string, { voice: string; steps: { file: string; ms: number }[] }> =
-    existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, "utf8")) : {};
+  const manifest: Manifest = existsSync(manifestPath)
+    ? JSON.parse(readFileSync(manifestPath, "utf8"))
+    : {};
+  const at = new Date().toISOString();
 
   await db.storage.createBucket(BUCKET, { public: true }).catch(() => undefined);
   const stamp = Date.now().toString(36);
@@ -282,7 +419,10 @@ async function publish(db: Admin) {
     for (const school_id of all) {
       const { error } = await db
         .from("catalog_lessons")
-        .update({ audio: { voice: rec.voice, steps }, status: "published" })
+        .update({
+          audio: { voice: rec.voice, provider: "google", chars: rec.chars, at, steps },
+          status: "published",
+        })
         .eq("school_id", school_id)
         .eq("slug", slug)
         .not("script", "is", null);
@@ -298,6 +438,8 @@ async function publish(db: Admin) {
   console.log(`catalogo: ${count ?? 0} aulas publicadas (somando escolas)`);
 }
 
+it.runIf(PHASE === "record")("catálogo: gravar a voz", recordVoice);
+it.runIf(PHASE === "samples")("catálogo: amostras de voz", samples);
 it.runIf(PHASE === "content" || PHASE === "publish")(`catálogo: fase ${PHASE}`, async () => {
   const db = admin();
   if (PHASE === "content") await content(db);
